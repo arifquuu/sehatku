@@ -4,7 +4,7 @@
 
 Proyek ini dikembangkan oleh **Kelompok 4** pada mata kuliah **Pengembangan Aplikasi Perangkat Bergerak (A)**, Program Studi Sistem Informasi, FMIPA Universitas Tanjungpura (Semester Ganjil 2026/2027, Dosen Pengampu: Syahru Rahmayuda, S.Kom., M.Kom.).
 
-> **Unduh Rilis Terbaru Siap Pasang (`v2.0.0`):** [Android APK Release & Flutter Web Bundle](https://github.com/arifquuu/sehatku/releases/tag/v2.0.0)
+> **Unduh Rilis Terbaru Siap Pasang (`v2.1.0`):** [Android APK Release & Flutter Web Bundle](https://github.com/arifquuu/sehatku/releases/tag/v2.1.0)
 
 ---
 
@@ -20,7 +20,14 @@ SehatKu dirancang untuk mengatasi tiga persoalan tersebut dalam satu alur kerja:
 
 ---
 
-## Pembaruan Utama di `v2.0.0`
+## Pembaruan Utama di `v2.1.0` (Visual & UX Polish)
+
+- **Hero Editorial & Potret Studio Dokter Lokal:** Backdrop hero baru (`assets/images/clinic_hero.png`) dan 11 potret studio dokter lokal (`assets/images/doctors/dok-01.png` sampai `dok-11.png`), dengan fallback monogram klinis untuk `dok-12` dan data REST API.
+- **AppBar Bersih & Navigasi Pil Konsisten:** AppBar Light/Dark kini memakai permukaan bersih dengan garis batas tipis (tanpa tumpukan ganda warna teal di mobile), sementara tab aktif pada `BottomNavigationBar` memakai indikator pil lembut seragam dengan `NavigationRail` desktop.
+- **Hierarki Beranda Lebih Rapi:** Kartu antrean aktif dapat diketuk langsung ke tiket QR, dilengkapi badge hijau **Aktif**, format tanggal & ruangan ringkas tanpa potongan, strip metrik 4 kolom terpadu di mobile, panel tonal lembut **Tanda Vital Terakhir**, serta chip `Reset` saat filter aktif.
+- **Micro-interaction & Sinkronisasi Sesi:** Efek hover halus (border dan bayangan tipis) pada `DoctorCard` di Web/Desktop, removable `InputChip` untuk urutan aktif di jadwal dokter, badge angka langkah di form booking, serta sinkronisasi nama & NIK tiket antrean seed `A-012` dengan akun aktif.
+
+## Pembaruan di `v2.0.0`
 
 - **Sistem Desain Klinis & Tipografi Manrope Lokal:** Font `Manrope` (400 sampai 800) dibundel di `assets/fonts/`, dilengkapi angka tabular untuk nomor antrean/tarif/NIK, warna semantik Light & Dark berkontras WCAG AA (>= 4.5:1), ikon merek vektor (`SehatKuBrandMark`), dan monogram dokter per poli (`DoctorAvatar`).
 - **Navigasi Adaptif Desktop & Transisi Halus:** Layar >= `1100px` otomatis beralih ke `NavigationRail` (extended pada >= `1240px`), sementara mobile dan tablet (< `1100px`) tetap memakai `BottomNavigationBar` dan `Drawer`. Transisi halaman memakai fade+slide 200ms yang menghormati `disableAnimations`.
@@ -54,7 +61,7 @@ SehatKu dirancang untuk mengatasi tiga persoalan tersebut dalam satu alur kerja:
 | Fitur Perangkat | Notifikasi jadwal kontrol, lampiran foto resep/lab + izin | `flutter_local_notifications`, `timezone`, `image_picker`, `permission_handler` | `lib/services/notification_service.dart`, `lib/services/media_service.dart` |
 | Fitur Inovatif | Tiket QR antrean boarding-pass (zona tenang putih di mode gelap), `NavigationRail` adaptif, Kartu Pasien Digital & Dark Mode | `qr_flutter`, Material 3 Light/Dark Theme, `Manrope` | `lib/screens/qr_queue_ticket_screen.dart`, `lib/widgets/ticket_clipper.dart`, `lib/theme/sehatku_theme.dart` |
 | Pemrograman Asinkron | Lab Event Loop (sync vs async) + grafik perbandingan durasi & simulasi timeout/offline | Dart `Future`, `async/await`, `Future.wait`, `Completer`, `Timer` | `lib/services/async_demo_service.dart`, `tool/sync_vs_async_demo.dart` |
-| Pengujian Otomatis | 19 skenario unit test, widget test, responsif Light/Dark & TDD | `flutter_test`, `http/testing` (`MockClient`) | `test/widget_test.dart`, `test/arif_features_test.dart`, `test/evan_validation_tdd_test.dart`, `test/upgrade_v2_test.dart` |
+| Pengujian Otomatis | 21 skenario unit test, widget test, responsif Light/Dark, sinkronisasi sesi & TDD | `flutter_test`, `http/testing` (`MockClient`) | `test/widget_test.dart`, `test/arif_features_test.dart`, `test/evan_validation_tdd_test.dart`, `test/upgrade_v2_test.dart` |
 | Fitur Dasar & Widget Lokal | 3 program Dart dasar & checklist persiapan kunjungan (`setState`) | Dart 3, `StatefulWidget` (`setState`) | `dart_basics/`, `lib/widgets/clinic_prep_checklist_widget.dart`, `lib/utils/patient_validator.dart` |
 
 ---
@@ -179,7 +186,7 @@ Akun awal yang tersedia setelah mengimpor `database/mysql_sehatku_schema.sql`:
 sehatku/
 ├── assets/
 │   ├── fonts/                   # Font statis lokal Manrope (Regular s.d. ExtraBold)
-│   └── images/                  # Aset gambar lokal banner klinik & avatar dokter
+│   └── images/                  # Backdrop hero editorial & 11 potret studio dokter lokal
 ├── backend/                     # REST API autentikasi PHP PDO + MySQL (register, login, me, logout)
 ├── database/                    # Skema SQL MySQL (sehatku_db) & SQLite lokal
 ├── docs/                        # Wireframe SVG, ERD SVG, arsitektur & dokumentasi tiap jalur
