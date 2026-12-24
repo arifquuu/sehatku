@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../services/async_demo_service.dart';
@@ -14,6 +16,9 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
   final AsyncDemoService _service = AsyncDemoService();
 
   AsyncComparisonReport? _lastReport;
+  int? _lastSyncMs;
+  int? _lastAsyncSeqMs;
+  int? _lastAsyncParallelMs;
   bool _isRunningEventLoop = false;
 
   NetworkSimScenario _selectedScenario = NetworkSimScenario.success;
@@ -25,6 +30,7 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
     final report = _service.runSynchronousDemo(workDurationMs: 180);
     setState(() {
       _lastReport = report;
+      _lastSyncMs = report.totalElapsedMs;
     });
   }
 
@@ -36,6 +42,8 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
     if (!mounted) return;
     setState(() {
       _lastReport = report;
+      _lastAsyncSeqMs = report.totalElapsedMs;
+      _lastAsyncParallelMs = report.parallelElapsedMs;
       _isRunningEventLoop = false;
     });
   }
@@ -114,12 +122,15 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = SehatKuColors.isDark(context);
     final width = MediaQuery.sizeOf(context).width;
     final horizontalPad = SehatKuResponsive.horizontalPadding(width);
-    final subtleColor = isDark
-        ? const Color(0xFFCBD5E1)
-        : const Color(0xFF475569);
+    final subtleColor = SehatKuColors.textSecondary(context);
+    final primaryText = SehatKuColors.textPrimary(context);
+    final hasChartData =
+        _lastSyncMs != null ||
+        _lastAsyncSeqMs != null ||
+        _lastAsyncParallelMs != null;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Lab Asinkron & Event Loop')),
@@ -133,9 +144,7 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
               children: [
                 Text(
                   '1. Perbandingan Sinkron vs Asinkron (Event Loop)',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -181,6 +190,10 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
                             ),
                           ],
                         ),
+                        if (hasChartData) ...[
+                          const SizedBox(height: 16),
+                          _buildDurationChart(context),
+                        ],
                         const SizedBox(height: 16),
                         if (_isRunningEventLoop)
                           const Padding(
@@ -204,9 +217,7 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF0F172A)
-                                  : const Color(0xFFF8FAFC),
+                              color: SehatKuColors.surfaceSubtle(context),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
@@ -226,32 +237,33 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
                                 runSpacing: 8,
                                 children: [
                                   _metricBadge(
+                                    context,
                                     label: 'Mode',
                                     value: _lastReport!.modeTitle,
-                                    isDark: isDark,
                                   ),
                                   _metricBadge(
+                                    context,
                                     label: _lastReport!.blockedMainThread
                                         ? 'Total Blocking'
                                         : 'Await Sekuensial',
                                     value: '${_lastReport!.totalElapsedMs} ms',
-                                    isDark: isDark,
                                   ),
                                   if (_lastReport!.parallelElapsedMs != null)
                                     _metricBadge(
+                                      context,
                                       label: 'Future.wait Paralel',
                                       value:
                                           '${_lastReport!.parallelElapsedMs} ms',
-                                      isDark: isDark,
                                     ),
                                 ],
                               ),
                               const SizedBox(height: 14),
-                              const Text(
+                              Text(
                                 'Log Urutan Eksekusi:',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13,
+                                  color: primaryText,
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -292,19 +304,22 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
                                       Expanded(
                                         child: Text(
                                           entry.detail,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12.5,
                                             height: 1.35,
+                                            color: primaryText,
                                           ),
                                         ),
                                       ),
                                       const SizedBox(width: 8),
                                       Text(
                                         '+${entry.elapsedMs} ms',
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          color: subtleColor,
-                                          fontWeight: FontWeight.w600,
+                                        style: SehatKuTextStyles.tabular(
+                                          TextStyle(
+                                            fontSize: 11.5,
+                                            color: subtleColor,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -320,9 +335,7 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
                 const SizedBox(height: 24),
                 Text(
                   '2. Simulasi Future, Try-Catch, Loading & Error State',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -340,65 +353,23 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            ChoiceChip(
-                              key: const Key('scenario_success_chip'),
-                              label: const Text('Koneksi Normal'),
-                              selected:
-                                  _selectedScenario ==
-                                  NetworkSimScenario.success,
-                              selectedColor: SehatKuColors.primaryDark,
-                              labelStyle: TextStyle(
-                                color:
-                                    _selectedScenario ==
-                                        NetworkSimScenario.success
-                                    ? Colors.white
-                                    : null,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              onSelected: (_) => setState(
-                                () => _selectedScenario =
-                                    NetworkSimScenario.success,
-                              ),
+                            _scenarioChip(
+                              context,
+                              keyName: 'scenario_success_chip',
+                              label: 'Koneksi Normal',
+                              scenario: NetworkSimScenario.success,
                             ),
-                            ChoiceChip(
-                              key: const Key('scenario_timeout_chip'),
-                              label: const Text('Simulasi Timeout'),
-                              selected:
-                                  _selectedScenario ==
-                                  NetworkSimScenario.timeout,
-                              selectedColor: SehatKuColors.primaryDark,
-                              labelStyle: TextStyle(
-                                color:
-                                    _selectedScenario ==
-                                        NetworkSimScenario.timeout
-                                    ? Colors.white
-                                    : null,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              onSelected: (_) => setState(
-                                () => _selectedScenario =
-                                    NetworkSimScenario.timeout,
-                              ),
+                            _scenarioChip(
+                              context,
+                              keyName: 'scenario_timeout_chip',
+                              label: 'Simulasi Timeout',
+                              scenario: NetworkSimScenario.timeout,
                             ),
-                            ChoiceChip(
-                              key: const Key('scenario_offline_chip'),
-                              label: const Text('Simulasi Offline'),
-                              selected:
-                                  _selectedScenario ==
-                                  NetworkSimScenario.offline,
-                              selectedColor: SehatKuColors.primaryDark,
-                              labelStyle: TextStyle(
-                                color:
-                                    _selectedScenario ==
-                                        NetworkSimScenario.offline
-                                    ? Colors.white
-                                    : null,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              onSelected: (_) => setState(
-                                () => _selectedScenario =
-                                    NetworkSimScenario.offline,
-                              ),
+                            _scenarioChip(
+                              context,
+                              keyName: 'scenario_offline_chip',
+                              label: 'Simulasi Offline',
+                              scenario: NetworkSimScenario.offline,
                             ),
                           ],
                         ),
@@ -438,14 +409,11 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
                             key: const Key('network_error_state'),
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF450A0A)
-                                  : const Color(0xFFFEF2F2),
+                              color: SehatKuColors.statusDangerBg(context),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: isDark
-                                    ? const Color(0xFFB91C1C)
-                                    : const Color(0xFFFECACA),
+                                color: SehatKuColors.statusDangerText(context)
+                                    .withValues(alpha: 0.35),
                               ),
                             ),
                             child: Column(
@@ -456,9 +424,9 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
                                     Icon(
                                       Icons.wifi_off_rounded,
                                       size: 20,
-                                      color: isDark
-                                          ? const Color(0xFFFCA5A5)
-                                          : const Color(0xFF991B1B),
+                                      color: SehatKuColors.statusDangerText(
+                                        context,
+                                      ),
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
@@ -466,9 +434,9 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
                                         'Kegagalan Koneksi Tertangani',
                                         style: TextStyle(
                                           fontWeight: FontWeight.w700,
-                                          color: isDark
-                                              ? const Color(0xFFFECACA)
-                                              : const Color(0xFF991B1B),
+                                          color: SehatKuColors.statusDangerText(
+                                            context,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -479,9 +447,9 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
                                   _networkError!,
                                   style: TextStyle(
                                     fontSize: 12.5,
-                                    color: isDark
-                                        ? const Color(0xFFFECACA)
-                                        : const Color(0xFF7F1D1D),
+                                    color: SehatKuColors.statusDangerText(
+                                      context,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 10),
@@ -498,34 +466,33 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
                             key: const Key('network_success_state'),
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF052E16)
-                                  : const Color(0xFFF0FDF4),
+                              color: SehatKuColors.statusSuccessBg(context),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: isDark
-                                    ? const Color(0xFF15803D)
-                                    : const Color(0xFFBBF7D0),
+                                color: SehatKuColors.statusSuccessText(context)
+                                    .withValues(alpha: 0.35),
                               ),
                             ),
                             child: Row(
                               children: [
                                 Icon(
                                   Icons.check_circle_outline,
-                                  color: isDark
-                                      ? const Color(0xFF86EFAC)
-                                      : const Color(0xFF166534),
+                                  color: SehatKuColors.statusSuccessText(
+                                    context,
+                                  ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
                                     '${_networkResult!['status']}: ${_networkResult!['availableDoctors']} dokter pada ${_networkResult!['activePoli']} poli dimuat dalam ${_networkResult!['latencyMs']} ms.',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? const Color(0xFFDCFCE7)
-                                          : const Color(0xFF166534),
+                                    style: SehatKuTextStyles.tabular(
+                                      TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: SehatKuColors.statusSuccessText(
+                                          context,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -549,19 +516,149 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
     );
   }
 
-  Widget _metricBadge({
+  Widget _buildDurationChart(BuildContext context) {
+    final items = <(String, int, Color)>[
+      if (_lastSyncMs != null)
+        (
+          'Sync Blocking',
+          _lastSyncMs!,
+          SehatKuColors.statusAmberText(context),
+        ),
+      if (_lastAsyncSeqMs != null)
+        (
+          'Async Sekuensial',
+          _lastAsyncSeqMs!,
+          SehatKuColors.isDark(context)
+              ? const Color(0xFF7DD3FC)
+              : SehatKuColors.secondary,
+        ),
+      if (_lastAsyncParallelMs != null)
+        (
+          'Async Paralel (Future.wait)',
+          _lastAsyncParallelMs!,
+          SehatKuColors.isDark(context)
+              ? SehatKuColors.primaryDarkAccent
+              : SehatKuColors.primary,
+        ),
+    ];
+
+    final maxMs = items.fold<int>(1, (acc, e) => math.max(acc, e.$2));
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
+    return Container(
+      key: const Key('async_duration_chart'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: SehatKuColors.surfaceSubtle(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: SehatKuColors.borderColor(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Perbandingan Durasi Eksekusi',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: SehatKuColors.textPrimary(context),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ...items.map((item) {
+            final ratio = (item.$2 / maxMs).clamp(0.04, 1.0);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.$1,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: SehatKuColors.textPrimary(context),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${item.$2} ms',
+                        style: SehatKuTextStyles.tabular(
+                          TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: item.$3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(begin: 0, end: ratio),
+                      duration: disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 300),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, _) => LinearProgressIndicator(
+                        value: value,
+                        minHeight: 8,
+                        backgroundColor: SehatKuColors.borderColor(context)
+                            .withValues(alpha: 0.6),
+                        color: item.$3,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _scenarioChip(
+    BuildContext context, {
+    required String keyName,
+    required String label,
+    required NetworkSimScenario scenario,
+  }) {
+    final selected = _selectedScenario == scenario;
+    final isDark = SehatKuColors.isDark(context);
+    return ChoiceChip(
+      key: Key(keyName),
+      label: Text(label),
+      selected: selected,
+      labelStyle: TextStyle(
+        color: selected
+            ? (isDark ? SehatKuColors.darkBackground : Colors.white)
+            : SehatKuColors.textPrimary(context),
+        fontWeight: FontWeight.w600,
+      ),
+      onSelected: (_) => setState(() => _selectedScenario = scenario),
+    );
+  }
+
+  Widget _metricBadge(
+    BuildContext context, {
     required String label,
     required String value,
-    required bool isDark,
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+        color: SehatKuColors.surfaceSubtle(context),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-        ),
+        border: Border.all(color: SehatKuColors.borderColor(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -570,14 +667,18 @@ class _AsyncComparisonScreenState extends State<AsyncComparisonScreen> {
             label,
             style: TextStyle(
               fontSize: 11,
-              color: isDark
-                  ? const Color(0xFF94A3B8)
-                  : const Color(0xFF475569),
+              color: SehatKuColors.textSecondary(context),
             ),
           ),
           Text(
             value,
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+            style: SehatKuTextStyles.tabular(
+              TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                color: SehatKuColors.textPrimary(context),
+              ),
+            ),
           ),
         ],
       ),
