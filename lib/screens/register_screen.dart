@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../providers/clinic_data_provider.dart';
 import '../routing/app_router.dart';
 import '../theme/sehatku_theme.dart';
+import '../utils/patient_validator.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -49,6 +50,46 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  ({int score, String label, Color color}) _passwordStrength(
+    BuildContext context,
+    String value,
+  ) {
+    if (value.isEmpty) {
+      return (
+        score: 0,
+        label: '',
+        color: SehatKuColors.borderColor(context),
+      );
+    }
+    int score = 0;
+    if (value.length >= 6) score++;
+    if (value.length >= 10) score++;
+    if (RegExp(r'[A-Z]').hasMatch(value) || RegExp(r'\d').hasMatch(value)) {
+      score++;
+    }
+    if (RegExp(r'[^A-Za-z0-9]').hasMatch(value)) score++;
+
+    if (score <= 1) {
+      return (
+        score: 1,
+        label: 'Kekuatan: Lemah',
+        color: SehatKuColors.statusDangerText(context),
+      );
+    }
+    if (score == 2) {
+      return (
+        score: 2,
+        label: 'Kekuatan: Cukup',
+        color: SehatKuColors.statusAmberText(context),
+      );
+    }
+    return (
+      score: 3,
+      label: 'Kekuatan: Kuat',
+      color: SehatKuColors.statusSuccessText(context),
+    );
+  }
+
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -85,11 +126,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final auth = context.watch<AuthProvider>();
-    final subtleTextColor = isDark
-        ? const Color(0xFFCBD5E1)
-        : const Color(0xFF475569);
+    final subtleTextColor = SehatKuColors.textSecondary(context);
+    final nikDigits = _nikController.text.replaceAll(RegExp(r'\D'), '').length;
+    final strength = _passwordStrength(context, _passwordController.text);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Daftar Akun Pasien')),
@@ -98,10 +138,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 500),
+              constraints: const BoxConstraints(maxWidth: 520),
               child: Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(22),
+                  padding: const EdgeInsets.all(24),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -109,41 +149,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       children: [
                         Text(
                           'Buat Akun Klinik SehatKu',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: theme.textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 6),
                         Text(
                           'Data akun dan kata sandi terenkripsi bcrypt akan disimpan pada tabel users di database sehatku_db.',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 13.5,
                             height: 1.45,
                             color: subtleTextColor,
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 20),
                         if (auth.errorMessage != null) ...[
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF450A0A)
-                                  : const Color(0xFFFEF2F2),
+                              color: SehatKuColors.statusDangerBg(context),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: isDark
-                                    ? const Color(0xFFB91C1C)
-                                    : const Color(0xFFFECACA),
+                                color: SehatKuColors.statusDangerText(
+                                  context,
+                                ).withValues(alpha: 0.3),
                               ),
                             ),
                             child: Text(
                               auth.errorMessage!,
                               style: TextStyle(
                                 fontSize: 12.5,
-                                color: isDark
-                                    ? const Color(0xFFFECACA)
-                                    : const Color(0xFF991B1B),
+                                color: SehatKuColors.statusDangerText(context),
                               ),
                             ),
                           ),
@@ -158,12 +192,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             hintText: 'Nama sesuai KTP',
                             prefixIcon: Icon(Icons.person_outline),
                           ),
-                          validator: (val) {
-                            if (val == null || val.trim().length < 3) {
-                              return 'Nama lengkap minimal 3 karakter';
-                            }
-                            return null;
-                          },
+                          validator: PatientValidator.validatePatientName,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
@@ -172,22 +201,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           keyboardType: TextInputType.number,
                           maxLength: 16,
                           textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
                             labelText: 'NIK Pasien (16 Digit)',
                             hintText: '16 digit angka KTP',
-                            prefixIcon: Icon(Icons.badge_outlined),
+                            prefixIcon: const Icon(Icons.badge_outlined),
                             counterText: '',
+                            suffixIcon: Padding(
+                              padding: const EdgeInsets.only(right: 12),
+                              child: Center(
+                                widthFactor: 1,
+                                child: Text(
+                                  '$nikDigits/16',
+                                  style: SehatKuTextStyles.tabular(
+                                    TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: nikDigits == 16
+                                          ? SehatKuColors.statusSuccessText(
+                                              context,
+                                            )
+                                          : subtleTextColor,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                          validator: (val) {
-                            final digits = (val ?? '').replaceAll(
-                              RegExp(r'\D'),
-                              '',
-                            );
-                            if (digits.length != 16) {
-                              return 'NIK wajib terdiri dari tepat 16 digit angka';
-                            }
-                            return null;
-                          },
+                          validator: PatientValidator.validateNik,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
@@ -225,7 +266,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             final bloodField = DropdownButtonFormField<String>(
                               initialValue: _bloodType,
                               decoration: const InputDecoration(
-                                labelText: 'Golongan Darah',
+                                labelText: 'Gol. Darah',
                                 prefixIcon: Icon(Icons.bloodtype_outlined),
                               ),
                               items: _bloodTypes
@@ -277,6 +318,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           controller: _passwordController,
                           obscureText: _obscurePassword,
                           textInputAction: TextInputAction.next,
+                          onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
                             labelText: 'Kata Sandi',
                             hintText: 'Minimal 6 karakter',
@@ -302,6 +344,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             return null;
                           },
                         ),
+                        if (strength.score > 0) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: LinearProgressIndicator(
+                                    value: strength.score / 3,
+                                    minHeight: 6,
+                                    backgroundColor:
+                                        SehatKuColors.surfaceSubtle(context),
+                                    color: strength.color,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                strength.label,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: strength.color,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         TextFormField(
                           key: const Key('register_confirm_password_field'),
@@ -320,7 +390,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 22),
                         SizedBox(
                           height: 48,
                           child: ElevatedButton(
@@ -353,10 +423,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           child: Text(
                             'Sudah punya akun? Kembali ke Masuk',
                             style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? const Color(0xFF5EEAD4)
-                                  : SehatKuColors.primaryDark,
+                              fontWeight: FontWeight.w700,
+                              color: SehatKuColors.accentText(context),
                             ),
                           ),
                         ),

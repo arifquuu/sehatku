@@ -23,73 +23,85 @@ class AppRouter {
   static const String asyncLab = '/async-lab';
   static const String qrTicket = '/qr-ticket';
 
+  static PageRouteBuilder<dynamic> _buildRoute(
+    RouteSettings settings,
+    Widget page,
+  ) {
+    return PageRouteBuilder<dynamic>(
+      settings: settings,
+      transitionDuration: const Duration(milliseconds: 200),
+      reverseTransitionDuration: const Duration(milliseconds: 160),
+      pageBuilder: (_, _, _) => page,
+      transitionsBuilder: (context, animation, _, child) {
+        if (MediaQuery.disableAnimationsOf(context)) {
+          return child;
+        }
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.025),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
       case login:
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => const LoginScreen(),
-        );
+        return _buildRoute(settings, const LoginScreen());
       case register:
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => const RegisterScreen(),
-        );
+        return _buildRoute(settings, const RegisterScreen());
       case schedule:
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => const AuthGate(
-            child: MainNavigationScreen(initialIndex: 1),
-          ),
+        return _buildRoute(
+          settings,
+          const AuthGate(child: MainNavigationScreen(initialIndex: 1)),
         );
       case records:
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => const AuthGate(
-            child: MainNavigationScreen(initialIndex: 2),
-          ),
+        return _buildRoute(
+          settings,
+          const AuthGate(child: MainNavigationScreen(initialIndex: 2)),
         );
       case profile:
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => const AuthGate(
-            child: MainNavigationScreen(initialIndex: 3),
-          ),
+        return _buildRoute(
+          settings,
+          const AuthGate(child: MainNavigationScreen(initialIndex: 3)),
         );
       case booking:
         final arg = settings.arguments;
         final doctor = arg is Doctor ? arg : DummyClinicData.localDoctors.first;
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => AuthGate(
-            child: BookingDetailScreen(doctor: doctor),
-          ),
+        return _buildRoute(
+          settings,
+          AuthGate(child: BookingDetailScreen(doctor: doctor)),
         );
       case asyncLab:
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => const AuthGate(
-            child: AsyncComparisonScreen(),
-          ),
+        return _buildRoute(
+          settings,
+          const AuthGate(child: AsyncComparisonScreen()),
         );
       case qrTicket:
         final arg = settings.arguments;
         final ticket = arg is BookingAppointment
             ? arg
             : DummyClinicData.initialBookings.first;
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => AuthGate(
-            child: QrQueueTicketScreen(booking: ticket),
-          ),
+        return _buildRoute(
+          settings,
+          AuthGate(child: QrQueueTicketScreen(booking: ticket)),
         );
       case home:
       default:
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => const AuthGate(
-            child: MainNavigationScreen(initialIndex: 0),
-          ),
+        return _buildRoute(
+          settings,
+          const AuthGate(child: MainNavigationScreen(initialIndex: 0)),
         );
     }
   }
@@ -105,7 +117,6 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Support widget tests that mount SehatKuApp without an AuthProvider.
     final auth = context.read<AuthProvider?>();
     if (auth == null) {
       return child;
