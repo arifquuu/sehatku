@@ -7,7 +7,9 @@ import '../providers/clinic_data_provider.dart';
 import '../routing/app_router.dart';
 import '../services/notification_service.dart';
 import '../theme/sehatku_theme.dart';
+import '../utils/patient_validator.dart';
 import '../widgets/clinic_prep_checklist_widget.dart';
+import '../widgets/doctor_avatar.dart';
 
 class BookingDetailScreen extends StatefulWidget {
   static const String routeName = '/booking';
@@ -28,19 +30,64 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
   late final TextEditingController _nikController;
   final TextEditingController _complaintController = TextEditingController();
 
+  late final List<DateTime> _quickDates;
   late DateTime _selectedDate;
   late String _selectedSession;
   String _paymentType = 'BPJS Kesehatan';
   bool _isSubmitting = false;
 
+  static const List<String> _shortDays = [
+    'Sen',
+    'Sel',
+    'Rab',
+    'Kam',
+    'Jum',
+    'Sab',
+    'Min',
+  ];
+
+  static const List<String> _shortMonths = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+
+  static const List<String> _fullMonths = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+
   @override
   void initState() {
     super.initState();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    _quickDates = List.generate(7, (i) => today.add(Duration(days: i)));
+    _selectedDate = today.add(const Duration(days: 1));
+    _selectedSession = widget.doctor.availableSessions.first;
+
     final profile = context.read<ClinicDataProvider>().patientProfile;
     _nameController = TextEditingController(text: profile['name'] ?? '');
     _nikController = TextEditingController(text: profile['nik'] ?? '');
-    _selectedDate = DateTime.now().add(const Duration(days: 1));
-    _selectedSession = widget.doctor.availableSessions.first;
   }
 
   @override
@@ -51,23 +98,11 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     super.dispose();
   }
 
-  String _formatDate(DateTime date) {
-    const months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-    return '${date.day.toString().padLeft(2, '0')} ${months[date.month - 1]} ${date.year}';
-  }
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  String _formatDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')} ${_fullMonths[date.month - 1]} ${date.year}';
 
   Future<void> _pickVisitDate() async {
     final picked = await showDatePicker(
@@ -78,7 +113,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     );
     if (picked != null) {
       setState(() {
-        _selectedDate = picked;
+        _selectedDate = DateTime(picked.year, picked.month, picked.day);
       });
     }
   }
@@ -108,10 +143,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Row(
           children: [
-            Icon(Icons.check_circle, color: SehatKuColors.success, size: 28),
+            Icon(Icons.check_circle, color: SehatKuColors.success, size: 26),
             SizedBox(width: 10),
             Expanded(child: Text('Booking Berhasil!')),
           ],
@@ -122,42 +156,51 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
           children: [
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: SehatKuColors.primarySoft,
-                borderRadius: BorderRadius.circular(12),
+                color: SehatKuColors.softAccentBg(ctx),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Column(
                 children: [
-                  const Text(
+                  Text(
                     'NOMOR ANTREAN KLINIK',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: SehatKuColors.primaryDark,
+                      letterSpacing: 0.6,
+                      color: SehatKuColors.accentText(ctx),
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     created.queueNumber,
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                      color: SehatKuColors.primaryDark,
+                    style: SehatKuTextStyles.tabular(
+                      TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        color: SehatKuColors.accentText(ctx),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text('Dokter: ${created.doctorName}'),
+            const SizedBox(height: 3),
             Text('Poli: ${created.poli} (${created.room})'),
-            Text('Jadwal: ${created.visitDate} • ${created.sessionTime}'),
+            const SizedBox(height: 3),
+            Text(
+              'Jadwal: ${created.visitDate} • ${created.sessionTime}',
+              style: SehatKuTextStyles.tabular(const TextStyle(fontSize: 13.5)),
+            ),
+            const SizedBox(height: 3),
             Text('Penjamin: ${created.paymentType}'),
-            const SizedBox(height: 8),
-            const Text(
-              'Data pendaftaran telah disimpan ke database lokal SQLite dan tetap tersimpan meski aplikasi ditutup.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            const SizedBox(height: 10),
+            Text(
+              'Data pendaftaran disimpan ke SQLite lokal agar tetap bisa dibuka offline.',
+              style: Theme.of(ctx).textTheme.bodySmall,
             ),
           ],
         ),
@@ -191,12 +234,19 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     final provider = context.watch<ClinicDataProvider>();
     final doc = widget.doctor;
     final isFav = provider.isDoctorFavorite(doc.id);
+    final isDark = SehatKuColors.isDark(context);
+    final accent = SehatKuColors.accentText(context);
     final width = MediaQuery.sizeOf(context).width;
     final horizontalPad = SehatKuResponsive.horizontalPadding(width);
     final currencyFmt = NumberFormat.currency(
       locale: 'id_ID',
       symbol: 'Rp ',
       decimalDigits: 0,
+    );
+
+    final estimatedCost = PatientValidator.calculateConsultationEstimate(
+      baseFee: doc.consultationFee,
+      isBpjs: _paymentType == 'BPJS Kesehatan',
     );
 
     return Scaffold(
@@ -214,7 +264,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
         ],
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(horizontalPad, 18, horizontalPad, 32),
+        padding: EdgeInsets.fromLTRB(horizontalPad, 18, horizontalPad, 34),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 780),
@@ -223,7 +273,6 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Kartu Profil Lengkap Dokter
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(18),
@@ -233,27 +282,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(14),
-                                child: Container(
-                                  width: 78,
-                                  height: 78,
-                                  color: SehatKuColors.primarySoft,
-                                  child: doc.imageUrl.isNotEmpty
-                                      ? Image.network(
-                                          doc.imageUrl,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, _, _) => Image.asset(
-                                            'assets/images/doctor_avatar.png',
-                                            fit: BoxFit.cover,
-                                          ),
-                                        )
-                                      : Image.asset(
-                                          'assets/images/doctor_avatar.png',
-                                          fit: BoxFit.cover,
-                                        ),
-                                ),
-                              ),
+                              DoctorAvatar(doctor: doc, size: 74),
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
@@ -264,13 +293,14 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                                       style: const TextStyle(
                                         fontSize: 17,
                                         fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.2,
                                       ),
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
                                       '${doc.specialistTitle} • ${doc.poli}',
-                                      style: const TextStyle(
-                                        color: SehatKuColors.primary,
+                                      style: TextStyle(
+                                        color: accent,
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,
                                       ),
@@ -278,9 +308,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                                     const SizedBox(height: 4),
                                     Text(
                                       'No. STR: ${doc.strNumber}',
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.bodySmall,
+                                      style: SehatKuTextStyles.tabular(
+                                        Theme.of(context).textTheme.bodySmall!,
+                                      ),
                                     ),
                                     Text(
                                       'Alumni: ${doc.alumniUniversity}',
@@ -304,18 +334,22 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                             runSpacing: 8,
                             children: [
                               _infoBadge(
+                                context,
                                 Icons.meeting_room_outlined,
                                 doc.room,
                               ),
                               _infoBadge(
+                                context,
                                 Icons.work_history_outlined,
                                 '${doc.experienceYears} Tahun Praktik',
                               ),
                               _infoBadge(
+                                context,
                                 Icons.payments_outlined,
                                 '${currencyFmt.format(doc.consultationFee)} / BPJS',
                               ),
                               _infoBadge(
+                                context,
                                 Icons.people_outline,
                                 'Kuota Harian: ${doc.quota} Pasien',
                               ),
@@ -327,15 +361,13 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Widget Interaksi setState (Tugas 6 - Evan)
                   const ClinicPrepChecklistWidget(),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
 
-                  // Pilih Tanggal & Sesi Jam Praktik
                   Text(
                     '1. Pilih Jadwal Kunjungan',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -347,35 +379,125 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                         children: [
                           Text(
                             'Hari Praktik Reguler: ${doc.scheduleDays} (${doc.scheduleTime})',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: SehatKuColors.primary,
+                              fontWeight: FontWeight.w700,
+                              color: accent,
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            height: 76,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: _quickDates.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 8),
+                              itemBuilder: (context, idx) {
+                                final d = _quickDates[idx];
+                                final selected = _isSameDay(d, _selectedDate);
+                                final bg = selected
+                                    ? (isDark
+                                        ? SehatKuColors.primaryDarkAccent
+                                        : SehatKuColors.primary)
+                                    : SehatKuColors.surfaceSubtle(context);
+                                final fg = selected
+                                    ? (isDark
+                                        ? SehatKuColors.darkBackground
+                                        : Colors.white)
+                                    : SehatKuColors.textPrimary(context);
+                                final fgSub = selected
+                                    ? fg.withValues(alpha: 0.85)
+                                    : SehatKuColors.textSecondary(context);
+
+                                return InkWell(
+                                  key: Key('quick_date_chip_$idx'),
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () =>
+                                      setState(() => _selectedDate = d),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 160),
+                                    width: 62,
+                                    decoration: BoxDecoration(
+                                      color: bg,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: selected
+                                            ? bg
+                                            : SehatKuColors.borderColor(
+                                                context,
+                                              ),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          _shortDays[d.weekday - 1],
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: fgSub,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${d.day}',
+                                          style: SehatKuTextStyles.tabular(
+                                            TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.w800,
+                                              color: fg,
+                                            ),
+                                          ),
+                                        ),
+                                        Text(
+                                          _shortMonths[d.month - 1],
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: fgSub,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 12),
                           InkWell(
                             onTap: _pickVisitDate,
                             borderRadius: BorderRadius.circular(12),
                             child: InputDecorator(
                               decoration: const InputDecoration(
-                                labelText: 'Tanggal Kunjungan',
+                                labelText: 'Tanggal Kunjungan Terpilih',
                                 prefixIcon: Icon(Icons.event),
                               ),
                               child: Row(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    _formatDate(_selectedDate),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
+                                  Expanded(
+                                    child: Text(
+                                      _formatDate(_selectedDate),
+                                      key: const Key('booking_selected_date_text'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: SehatKuTextStyles.tabular(
+                                        const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                  const Text(
-                                    'Ubah Tanggal',
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Pilih Tanggal Lain',
                                     style: TextStyle(
-                                      color: SehatKuColors.primary,
+                                      color: accent,
                                       fontWeight: FontWeight.w700,
                                       fontSize: 12.5,
                                     ),
@@ -388,7 +510,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                           const Text(
                             'Pilih Sesi Jam Praktik:',
                             style: TextStyle(
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
                           ),
@@ -401,10 +523,18 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                               return ChoiceChip(
                                 label: Text(session),
                                 selected: selected,
-                                selectedColor: SehatKuColors.primary,
-                                labelStyle: TextStyle(
-                                  color: selected ? Colors.white : null,
-                                  fontWeight: FontWeight.w600,
+                                selectedColor: isDark
+                                    ? SehatKuColors.primaryDarkAccent
+                                    : SehatKuColors.primary,
+                                labelStyle: SehatKuTextStyles.tabular(
+                                  TextStyle(
+                                    color: selected
+                                        ? (isDark
+                                            ? SehatKuColors.darkBackground
+                                            : Colors.white)
+                                        : SehatKuColors.textPrimary(context),
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                                 onSelected: (_) {
                                   setState(() => _selectedSession = session);
@@ -416,13 +546,12 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
 
-                  // Form Pendaftaran Pasien
                   Text(
                     '2. Data Pendaftaran Pasien',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -439,40 +568,33 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                               labelText: 'Nama Lengkap Pasien',
                               prefixIcon: Icon(Icons.person_outline),
                             ),
-                            validator: (val) {
-                              if (val == null || val.trim().length < 3) {
-                                return 'Nama pasien minimal 3 karakter';
-                              }
-                              return null;
-                            },
+                            validator: PatientValidator.validatePatientName,
                           ),
                           const SizedBox(height: 14),
                           TextFormField(
                             key: const Key('booking_nik_field'),
                             controller: _nikController,
                             keyboardType: TextInputType.number,
+                            maxLength: 16,
                             decoration: const InputDecoration(
                               labelText: 'NIK Pasien (16 Digit)',
                               prefixIcon: Icon(Icons.badge_outlined),
+                              counterText: '',
                             ),
-                            validator: (val) {
-                              if (val == null || val.trim().length < 8) {
-                                return 'Masukkan NIK atau Nomor identitas yang valid';
-                              }
-                              return null;
-                            },
+                            validator: PatientValidator.validateNik,
                           ),
                           const SizedBox(height: 14),
                           const Text(
                             'Jenis Penjamin Layanan:',
                             style: TextStyle(
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
                           ),
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 10,
+                            runSpacing: 8,
                             children: ['BPJS Kesehatan', 'Pasien Umum'].map((
                               type,
                             ) {
@@ -480,9 +602,15 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                               return ChoiceChip(
                                 label: Text(type),
                                 selected: selected,
-                                selectedColor: SehatKuColors.primary,
+                                selectedColor: isDark
+                                    ? SehatKuColors.primaryDarkAccent
+                                    : SehatKuColors.primary,
                                 labelStyle: TextStyle(
-                                  color: selected ? Colors.white : null,
+                                  color: selected
+                                      ? (isDark
+                                          ? SehatKuColors.darkBackground
+                                          : Colors.white)
+                                      : SehatKuColors.textPrimary(context),
                                   fontWeight: FontWeight.w600,
                                 ),
                                 onSelected: (_) {
@@ -490,6 +618,50 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                                 },
                               );
                             }).toList(),
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: SehatKuColors.surfaceSubtle(context),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    'Estimasi Biaya Konsultasi',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    estimatedCost == 0
+                                        ? 'Rp 0 (Ditanggung BPJS)'
+                                        : currencyFmt.format(estimatedCost),
+                                    textAlign: TextAlign.end,
+                                    style: SehatKuTextStyles.tabular(
+                                      TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        color: accent,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           const SizedBox(height: 14),
                           TextFormField(
@@ -526,7 +698,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                         _isSubmitting
                             ? 'Menyimpan Pendaftaran...'
                             : 'Konfirmasi Booking & Ambil Nomor Antrean',
-                        style: const TextStyle(fontSize: 15),
+                        style: const TextStyle(fontSize: 14.5),
                       ),
                     ),
                   ),
@@ -539,15 +711,17 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     );
   }
 
-  Widget _infoBadge(IconData icon, String text) {
+  Widget _infoBadge(BuildContext context, IconData icon, String text) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 16, color: SehatKuColors.primary),
+        Icon(icon, size: 16, color: SehatKuColors.accentText(context)),
         const SizedBox(width: 5),
         Text(
           text,
-          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          style: SehatKuTextStyles.tabular(
+            const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
         ),
       ],
     );

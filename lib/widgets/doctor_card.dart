@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/doctor_model.dart';
 import '../theme/sehatku_theme.dart';
+import 'doctor_avatar.dart';
 
 class DoctorCard extends StatelessWidget {
   final Doctor doctor;
@@ -35,7 +36,10 @@ class DoctorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = SehatKuColors.isDark(context);
+    final accent = SehatKuColors.accentText(context);
+    final subtle = SehatKuColors.textSecondary(context);
+    final avatarSize = compact ? 50.0 : 58.0;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -50,26 +54,10 @@ class DoctorCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      width: compact ? 54 : 64,
-                      height: compact ? 54 : 64,
-                      color: SehatKuColors.primarySoft,
-                      child: doctor.imageUrl.isNotEmpty
-                          ? Image.network(
-                              doctor.imageUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Image.asset(
-                                'assets/images/doctor_avatar.png',
-                                fit: BoxFit.cover,
-                              ),
-                            )
-                          : Image.asset(
-                              'assets/images/doctor_avatar.png',
-                              fit: BoxFit.cover,
-                            ),
-                    ),
+                  DoctorAvatar(
+                    doctor: doctor,
+                    size: avatarSize,
+                    showSpecialtyBadge: !compact,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -82,13 +70,11 @@ class DoctorCard extends StatelessWidget {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
-                                  vertical: 3,
+                                  vertical: 2.5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: isDark
-                                      ? const Color(0xFF134E4A)
-                                      : SehatKuColors.primarySoft,
-                                  borderRadius: BorderRadius.circular(8),
+                                  color: SehatKuColors.softAccentBg(context),
+                                  borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   doctor.poli,
@@ -97,9 +83,7 @@ class DoctorCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    color: isDark
-                                        ? const Color(0xFF5EEAD4)
-                                        : SehatKuColors.primaryDark,
+                                    color: accent,
                                   ),
                                 ),
                               ),
@@ -112,15 +96,41 @@ class DoctorCard extends StatelessWidget {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFE0F2FE),
+                                  color: isDark
+                                      ? const Color(0xFF0C4A6E)
+                                      : SehatKuColors.secondarySoft,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'API',
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0369A1),
+                                    color: isDark
+                                        ? const Color(0xFF7DD3FC)
+                                        : SehatKuColors.secondary,
+                                  ),
+                                ),
+                              ),
+                            ] else if (!compact) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: SehatKuColors.statusSuccessBg(context),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'BPJS',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: SehatKuColors.statusSuccessText(
+                                      context,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -133,8 +143,8 @@ class DoctorCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
+                            fontSize: compact ? 13.5 : 14.5,
                             fontWeight: FontWeight.w700,
-                            fontSize: 15,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -142,11 +152,7 @@ class DoctorCard extends StatelessWidget {
                           '${doctor.specialistTitle} • ${doctor.room}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: isDark
-                                ? const Color(0xFF94A3B8)
-                                : const Color(0xFF64748B),
-                          ),
+                          style: TextStyle(fontSize: 12, color: subtle),
                         ),
                       ],
                     ),
@@ -157,12 +163,17 @@ class DoctorCard extends StatelessWidget {
                         : 'Simpan ke Dokter Favorit',
                     visualDensity: VisualDensity.compact,
                     onPressed: onToggleFavorite,
-                    icon: Icon(
-                      isFavorite ? Icons.favorite : Icons.favorite_border,
-                      color: isFavorite
-                          ? const Color(0xFFE11D48)
-                          : const Color(0xFF94A3B8),
-                      size: 21,
+                    icon: AnimatedScale(
+                      scale: isFavorite ? 1.12 : 1.0,
+                      duration: const Duration(milliseconds: 160),
+                      curve: Curves.easeOutCubic,
+                      child: Icon(
+                        isFavorite ? Icons.favorite : Icons.favorite_border,
+                        color: isFavorite
+                            ? const Color(0xFFE11D48)
+                            : subtle,
+                        size: 20,
+                      ),
                     ),
                   ),
                 ],
@@ -175,17 +186,15 @@ class DoctorCard extends StatelessWidget {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF0F172A)
-                        : const Color(0xFFF8FAFC),
+                    color: SehatKuColors.surfaceSubtle(context),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.calendar_today_outlined,
+                      Icon(
+                        Icons.schedule_rounded,
                         size: 14,
-                        color: SehatKuColors.primary,
+                        color: accent,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -193,9 +202,11 @@ class DoctorCard extends StatelessWidget {
                           '${doctor.scheduleDays} • ${doctor.scheduleTime}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                          style: SehatKuTextStyles.tabular(
+                            const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -214,22 +225,25 @@ class DoctorCard extends StatelessWidget {
                   const SizedBox(width: 3),
                   Text(
                     '${doctor.rating}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                    style: SehatKuTextStyles.tabular(
+                      const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Kuota: ${doctor.quota} • ${_formatRupiah(doctor.consultationFee)}',
+                      'Kuota ${doctor.quota} • ${_formatRupiah(doctor.consultationFee)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark
-                            ? const Color(0xFFCBD5E1)
-                            : const Color(0xFF475569),
+                      style: SehatKuTextStyles.tabular(
+                        TextStyle(
+                          fontSize: 12,
+                          color: subtle,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
@@ -241,7 +255,7 @@ class DoctorCard extends StatelessWidget {
                         horizontal: 14,
                         vertical: 8,
                       ),
-                      minimumSize: const Size(84, 34),
+                      minimumSize: const Size(82, 38),
                     ),
                     child: const Text(
                       'Booking',

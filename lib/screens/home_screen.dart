@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 import '../data/dummy_clinic_data.dart';
 import '../models/booking_model.dart';
 import '../models/doctor_model.dart';
+import '../models/health_article_model.dart';
 import '../providers/clinic_data_provider.dart';
 import '../routing/app_router.dart';
 import '../theme/sehatku_theme.dart';
 import '../widgets/doctor_card.dart';
+import '../widgets/shimmer_skeleton.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback onNavigateToSchedule;
@@ -34,13 +36,147 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  void _showArticleDetailSheet(BuildContext context, HealthArticle article) {
+    final isDark = SehatKuColors.isDark(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(22, 4, 22, 28),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: article.tags
+                    .map(
+                      (tag) => Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0xFF0C4A6E)
+                              : SehatKuColors.secondarySoft,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          tag,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? const Color(0xFF7DD3FC)
+                                : SehatKuColors.secondary,
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                article.title,
+                style: Theme.of(ctx).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    Icons.visibility_outlined,
+                    size: 15,
+                    color: SehatKuColors.textSecondary(ctx),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    '${article.views} pembaca • Referensi Edukasi SehatKu',
+                    style: SehatKuTextStyles.tabular(
+                      TextStyle(
+                        fontSize: 12.5,
+                        color: SehatKuColors.textSecondary(ctx),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(height: 24),
+              Text(
+                article.summary,
+                style: Theme.of(ctx).textTheme.bodyLarge?.copyWith(height: 1.6),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: SehatKuColors.softAccentBg(ctx),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      size: 18,
+                      color: SehatKuColors.accentText(ctx),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Bila keluhan berlangsung lebih dari 3 hari atau disertai demam tinggi, segera jadwalkan konsultasi dokter melalui menu Jadwal.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.45,
+                          color: SehatKuColors.accentText(ctx),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: const Text('Tutup'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        widget.onNavigateToSchedule();
+                      },
+                      icon: const Icon(Icons.calendar_month_outlined, size: 18),
+                      label: const Text('Buat Janji'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ClinicDataProvider>();
     final screenWidth = MediaQuery.sizeOf(context).width;
     final horizontalPad = SehatKuResponsive.horizontalPadding(screenWidth);
     final isWide = screenWidth >= SehatKuResponsive.tabletBreakpoint;
-    final featuredDoctors = provider.filteredDoctors.take(isWide ? 6 : 4).toList();
+    final featuredDoctors =
+        provider.filteredDoctors.take(isWide ? 6 : 4).toList();
+    final latestRecord = provider.medicalRecords.isNotEmpty
+        ? provider.medicalRecords.first
+        : null;
 
     return RefreshIndicator(
       onRefresh: () => provider.fetchApiData(),
@@ -49,179 +185,203 @@ class _HomeScreenState extends State<HomeScreen> {
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               horizontalPad,
-              16,
+              18,
               horizontalPad,
-              24,
+              28,
             ),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
-                // 1. Hero Stack Banner Klinik & Tiket Antrean Aktif (Tugas 3: Stack, Container, Image, Row, Column)
-                _buildHeroBanner(context, provider, isWide),
-                const SizedBox(height: 16),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1180),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildHeroBanner(context, provider, isWide),
+                        const SizedBox(height: 16),
 
-                // 2. Baris Statistik Cepat Klinik (Responsif Row / Wrap)
-                _buildQuickMetricsRow(context, provider, isWide),
-                const SizedBox(height: 18),
+                        _buildQuickMetricsRow(context, provider, isWide),
+                        if (latestRecord != null) ...[
+                          const SizedBox(height: 14),
+                          _buildLatestVitalsStrip(context, latestRecord),
+                        ],
+                        const SizedBox(height: 20),
 
-                // 3. Kolom Pencarian Cepat (Tugas 3: TextField)
-                TextField(
-                  key: const Key('home_search_textfield'),
-                  controller: _searchController,
-                  onChanged: provider.setSearchQuery,
-                  decoration: InputDecoration(
-                    hintText: 'Cari nama dokter, spesialis, atau ruangan poli...',
-                    prefixIcon: const Icon(
-                      Icons.search,
-                      color: SehatKuColors.primary,
-                    ),
-                    suffixIcon: provider.searchQuery.isNotEmpty
-                        ? IconButton(
-                            onPressed: () {
-                              _searchController.clear();
-                              provider.setSearchQuery('');
-                            },
-                            icon: const Icon(Icons.clear, size: 18),
-                          )
-                        : null,
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // 4. Filter Kategori Poli Dinamis (Tugas 4)
-                SizedBox(
-                  height: 38,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: DummyClinicData.poliCategories.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final poli = DummyClinicData.poliCategories[index];
-                      final selected = provider.selectedPoli == poli;
-                      return ChoiceChip(
-                        label: Text(poli),
-                        selected: selected,
-                        selectedColor: SehatKuColors.primary,
-                        labelStyle: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: selected ? Colors.white : null,
+                        TextField(
+                          key: const Key('home_search_textfield'),
+                          controller: _searchController,
+                          onChanged: provider.setSearchQuery,
+                          decoration: InputDecoration(
+                            hintText:
+                                'Cari nama dokter, spesialis, atau ruangan poli...',
+                            prefixIcon: Icon(
+                              Icons.search,
+                              color: SehatKuColors.accentText(context),
+                            ),
+                            suffixIcon: provider.searchQuery.isNotEmpty
+                                ? IconButton(
+                                    tooltip: 'Hapus pencarian',
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      provider.setSearchQuery('');
+                                    },
+                                    icon: const Icon(Icons.clear, size: 18),
+                                  )
+                                : null,
+                          ),
                         ),
-                        onSelected: (_) => provider.setSelectedPoli(poli),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 20),
+                        const SizedBox(height: 12),
 
-                // 5. Header Dokter Praktik Pilihan
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Dokter Praktik Tersedia',
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          Text(
-                            'Menampilkan ${featuredDoctors.length} dari ${provider.filteredDoctors.length} dokter (${provider.selectedPoli})',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: widget.onNavigateToSchedule,
-                      icon: const Icon(Icons.arrow_forward, size: 16),
-                      label: const Text('Lihat Semua'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-
-                // 6. List / Grid Responsif Dokter (Tugas 3 & Tugas 4: Uji 2 Ukuran Layar)
-                if (featuredDoctors.isEmpty)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        children: [
-                          const Icon(
-                            Icons.search_off_rounded,
-                            size: 40,
-                            color: Color(0xFF94A3B8),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Tidak ada dokter yang cocok dengan kata kunci/poli tersebut.',
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 8),
-                          OutlinedButton(
-                            onPressed: () {
-                              _searchController.clear();
-                              provider.setSearchQuery('');
-                              provider.setSelectedPoli('Semua');
+                        SizedBox(
+                          height: 40,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: DummyClinicData.poliCategories.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (context, index) {
+                              final poli =
+                                  DummyClinicData.poliCategories[index];
+                              final selected = provider.selectedPoli == poli;
+                              final isDark = SehatKuColors.isDark(context);
+                              return ChoiceChip(
+                                label: Text(poli),
+                                selected: selected,
+                                selectedColor: isDark
+                                    ? SehatKuColors.primaryDarkAccent
+                                    : SehatKuColors.primary,
+                                labelStyle: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: selected
+                                      ? (isDark
+                                          ? SehatKuColors.darkBackground
+                                          : Colors.white)
+                                      : SehatKuColors.textPrimary(context),
+                                ),
+                                onSelected: (_) =>
+                                    provider.setSelectedPoli(poli),
+                              );
                             },
-                            child: const Text('Reset Pencarian'),
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 22),
+
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Dokter Praktik Tersedia',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w800),
+                                  ),
+                                  Text(
+                                    'Menampilkan ${featuredDoctors.length} dari ${provider.filteredDoctors.length} dokter (${provider.selectedPoli})',
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: widget.onNavigateToSchedule,
+                              icon: const Icon(Icons.arrow_forward, size: 16),
+                              label: const Text('Lihat Semua'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+
+                        if (featuredDoctors.isEmpty)
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    Icons.search_off_rounded,
+                                    size: 40,
+                                    color: SehatKuColors.textSecondary(context),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    'Tidak ada dokter yang cocok dengan kata kunci atau poli tersebut.',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  OutlinedButton(
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      provider.setSearchQuery('');
+                                      provider.setSelectedPoli('Semua');
+                                    },
+                                    child: const Text('Reset Pencarian'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        else if (isWide)
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: featuredDoctors.length,
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: SehatKuResponsive.gridColumns(
+                                    screenWidth,
+                                  ),
+                                  crossAxisSpacing: 14,
+                                  mainAxisSpacing: 14,
+                                  mainAxisExtent:
+                                      provider.compactCards ? 148 : 206,
+                                ),
+                            itemBuilder: (context, index) {
+                              final doc = featuredDoctors[index];
+                              return DoctorCard(
+                                doctor: doc,
+                                compact: provider.compactCards,
+                                isFavorite: provider.isDoctorFavorite(doc.id),
+                                onTapBooking: () => widget.onOpenBooking(doc),
+                                onToggleFavorite: () =>
+                                    provider.toggleFavoriteDoctor(doc.id),
+                              );
+                            },
+                          )
+                        else
+                          ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: featuredDoctors.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              final doc = featuredDoctors[index];
+                              return DoctorCard(
+                                doctor: doc,
+                                compact: provider.compactCards,
+                                isFavorite: provider.isDoctorFavorite(doc.id),
+                                onTapBooking: () => widget.onOpenBooking(doc),
+                                onToggleFavorite: () =>
+                                    provider.toggleFavoriteDoctor(doc.id),
+                              );
+                            },
+                          ),
+
+                        const SizedBox(height: 26),
+
+                        _buildHealthApiSection(context, provider, isWide),
+                      ],
                     ),
-                  )
-                else if (isWide)
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: featuredDoctors.length,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: SehatKuResponsive.gridColumns(
-                        screenWidth,
-                      ),
-                      crossAxisSpacing: 14,
-                      mainAxisSpacing: 14,
-                      mainAxisExtent: provider.compactCards ? 148 : 196,
-                    ),
-                    itemBuilder: (context, index) {
-                      final doc = featuredDoctors[index];
-                      return DoctorCard(
-                        doctor: doc,
-                        compact: provider.compactCards,
-                        isFavorite: provider.isDoctorFavorite(doc.id),
-                        onTapBooking: () => widget.onOpenBooking(doc),
-                        onToggleFavorite: () =>
-                            provider.toggleFavoriteDoctor(doc.id),
-                      );
-                    },
-                  )
-                else
-                  ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: featuredDoctors.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final doc = featuredDoctors[index];
-                      return DoctorCard(
-                        doctor: doc,
-                        compact: provider.compactCards,
-                        isFavorite: provider.isDoctorFavorite(doc.id),
-                        onTapBooking: () => widget.onOpenBooking(doc),
-                        onToggleFavorite: () =>
-                            provider.toggleFavoriteDoctor(doc.id),
-                      );
-                    },
                   ),
-
-                const SizedBox(height: 24),
-
-                // 7. Edukasi & Informasi Klinik dari REST API Publik (Tugas 9)
-                _buildHealthApiSection(context, provider),
+                ),
               ]),
             ),
           ),
@@ -238,7 +398,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final activeBooking = provider.activeBooking;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
       child: Stack(
         children: [
           Positioned.fill(
@@ -251,14 +411,14 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  SehatKuColors.primaryDark.withValues(alpha: 0.92),
-                  SehatKuColors.secondary.withValues(alpha: 0.78),
+                  const Color(0xFF06403C).withValues(alpha: 0.94),
+                  SehatKuColors.primary.withValues(alpha: 0.84),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
             ),
-            padding: EdgeInsets.all(isWide ? 24 : 18),
+            padding: EdgeInsets.all(isWide ? 26 : 18),
             child: isWide
                 ? Row(
                     children: [
@@ -266,10 +426,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         flex: 3,
                         child: _buildHeroGreetingText(provider),
                       ),
-                      const SizedBox(width: 20),
+                      const SizedBox(width: 22),
                       Expanded(
                         flex: 2,
-                        child: _buildActiveQueueCard(activeBooking),
+                        child: _buildActiveQueueCard(context, activeBooking),
                       ),
                     ],
                   )
@@ -277,8 +437,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildHeroGreetingText(provider),
-                      const SizedBox(height: 14),
-                      _buildActiveQueueCard(activeBooking),
+                      const SizedBox(height: 16),
+                      _buildActiveQueueCard(context, activeBooking),
                     ],
                   ),
           ),
@@ -294,49 +454,47 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.18),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            'No. Rekam Medis: $rmNo',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
         Text(
           'Selamat Datang, $name',
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 20,
+            fontSize: 21,
             fontWeight: FontWeight.w800,
+            letterSpacing: -0.35,
+            height: 1.2,
           ),
         ),
-        const SizedBox(height: 4),
-        const Text(
-          'Daftar antrean poli secara online dari rumah tanpa harus datang pagi dan pantau riwayat rekam medis Anda.',
-          style: TextStyle(
-            color: Color(0xFFE0F2FE),
-            fontSize: 13,
-            height: 1.35,
+        const SizedBox(height: 6),
+        Text(
+          'No. Rekam Medis $rmNo • Daftar antrean poli dari rumah dan pantau riwayat kontrol medis Anda.',
+          style: SehatKuTextStyles.tabular(
+            const TextStyle(
+              color: Color(0xFFE0F2F1),
+              fontSize: 13,
+              height: 1.45,
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildActiveQueueCard(BookingAppointment? activeBooking) {
+  Widget _buildActiveQueueCard(
+    BuildContext context,
+    BookingAppointment? activeBooking,
+  ) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.95),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: activeBooking == null
           ? Row(
@@ -344,18 +502,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 const Icon(
                   Icons.event_available,
                   color: SehatKuColors.primary,
-                  size: 28,
+                  size: 26,
                 ),
                 const SizedBox(width: 10),
                 const Expanded(
                   child: Text(
-                    'Belum ada jadwal antrean aktif. Pilih dokter untuk booking online.',
+                    'Belum ada jadwal antrean aktif.',
                     style: TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF334155),
-                      fontWeight: FontWeight.w600,
+                      fontSize: 12.5,
+                      color: SehatKuColors.lightInkPrimary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
+                ),
+                TextButton(
+                  onPressed: widget.onNavigateToSchedule,
+                  child: const Text('Daftar'),
                 ),
               ],
             )
@@ -364,7 +526,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
-                    vertical: 10,
+                    vertical: 9,
                   ),
                   decoration: BoxDecoration(
                     color: SehatKuColors.primarySoft,
@@ -378,14 +540,17 @@ class _HomeScreenState extends State<HomeScreen> {
                           fontSize: 9.5,
                           fontWeight: FontWeight.w800,
                           color: SehatKuColors.primaryDark,
+                          letterSpacing: 0.4,
                         ),
                       ),
                       Text(
                         activeBooking.queueNumber,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          color: SehatKuColors.primaryDark,
+                        style: SehatKuTextStyles.tabular(
+                          const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: SehatKuColors.primaryDark,
+                          ),
                         ),
                       ),
                     ],
@@ -401,9 +566,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: SehatKuColors.lightInkPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -414,16 +579,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: const TextStyle(
                           fontSize: 11.5,
                           color: SehatKuColors.primaryDark,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
                         '${activeBooking.visitDate} (${activeBooking.sessionTime})',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFF64748B),
+                        style: SehatKuTextStyles.tabular(
+                          const TextStyle(
+                            fontSize: 11,
+                            color: SehatKuColors.lightInkSecondary,
+                          ),
                         ),
                       ),
                     ],
@@ -436,6 +603,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: IconButton.styleFrom(
                     backgroundColor: SehatKuColors.primarySoft,
                     foregroundColor: SehatKuColors.primaryDark,
+                    minimumSize: const Size(44, 44),
                   ),
                   onPressed: () {
                     Navigator.pushNamed(
@@ -456,33 +624,38 @@ class _HomeScreenState extends State<HomeScreen> {
     ClinicDataProvider provider,
     bool isWide,
   ) {
+    final isDark = SehatKuColors.isDark(context);
     final metrics = [
       (
         icon: Icons.medical_services_outlined,
         label: 'Dokter Aktif',
         value: '${provider.activeDoctors.length}',
-        color: SehatKuColors.primary,
+        color: isDark ? SehatKuColors.primaryDarkAccent : SehatKuColors.primary,
+        bg: SehatKuColors.softAccentBg(context),
         onTap: widget.onNavigateToSchedule,
       ),
       (
         icon: Icons.local_hospital_outlined,
         label: 'Layanan Poli',
         value: '${DummyClinicData.poliCategories.length - 1} Poli',
-        color: SehatKuColors.secondary,
+        color: isDark ? const Color(0xFF7DD3FC) : SehatKuColors.secondary,
+        bg: isDark ? const Color(0xFF0E2F44) : SehatKuColors.secondarySoft,
         onTap: widget.onNavigateToSchedule,
       ),
       (
         icon: Icons.assignment_outlined,
         label: 'Rekam Medis',
         value: '${provider.medicalRecords.length} Data',
-        color: const Color(0xFF7C3AED),
+        color: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9),
+        bg: isDark ? const Color(0xFF281F44) : const Color(0xFFEDE9FE),
         onTap: widget.onNavigateToRecords,
       ),
       (
         icon: Icons.favorite_border_rounded,
         label: 'Favorit Saya',
         value: '${provider.favoriteDoctorIds.length} Dokter',
-        color: const Color(0xFFE11D48),
+        color: isDark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C),
+        bg: isDark ? const Color(0xFF3E1824) : const Color(0xFFFFE4E6),
         onTap: widget.onNavigateToSchedule,
       ),
     ];
@@ -495,7 +668,7 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisCount: isWide ? 4 : 2,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
-        mainAxisExtent: 68,
+        mainAxisExtent: 70,
       ),
       itemBuilder: (context, i) {
         final item = metrics[i];
@@ -510,7 +683,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: item.color.withValues(alpha: 0.12),
+                      color: item.bg,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(item.icon, color: item.color, size: 20),
@@ -525,9 +698,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           item.value,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
+                          style: SehatKuTextStyles.tabular(
+                            const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
+                            ),
                           ),
                         ),
                         Text(
@@ -548,26 +723,119 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildLatestVitalsStrip(BuildContext context, dynamic record) {
+    final accent = SehatKuColors.accentText(context);
+    final subtle = SehatKuColors.textSecondary(context);
+
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: widget.onNavigateToRecords,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Wrap(
+            spacing: 18,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.monitor_heart_outlined, size: 18, color: accent),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Tanda Vital Terakhir (${record.visitDate})',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 14,
+                runSpacing: 6,
+                children: [
+                  _vitalChip(
+                    context,
+                    Icons.favorite_outline,
+                    'TD ${record.bloodPressure}',
+                    subtle,
+                  ),
+                  _vitalChip(
+                    context,
+                    Icons.scale_outlined,
+                    'BB ${record.bodyWeightKg} kg',
+                    subtle,
+                  ),
+                  _vitalChip(
+                    context,
+                    Icons.event_repeat_outlined,
+                    'Kontrol ${record.nextControlDate}',
+                    accent,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _vitalChip(
+    BuildContext context,
+    IconData icon,
+    String label,
+    Color textColor,
+  ) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: textColor),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: SehatKuTextStyles.tabular(
+            TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: textColor,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildHealthApiSection(
     BuildContext context,
     ClinicDataProvider provider,
+    bool isWide,
   ) {
+    final isDark = SehatKuColors.isDark(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Icon(
-              Icons.cloud_done_outlined,
-              size: 18,
-              color: SehatKuColors.secondary,
+            Icon(
+              Icons.menu_book_outlined,
+              size: 19,
+              color: isDark ? const Color(0xFF7DD3FC) : SehatKuColors.secondary,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Edukasi Kesehatan (REST API Publik)',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
@@ -582,23 +850,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 8),
         if (provider.isLoadingApi)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  ),
-                  SizedBox(width: 12),
-                  Text('Mengambil data JSON dari REST API publik...'),
-                ],
-              ),
-            ),
-          )
+          const ArticleSkeletonList(itemCount: 3)
         else if (provider.apiErrorMessage != null &&
             provider.healthArticles.isEmpty)
           Card(
@@ -606,14 +858,14 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.wifi_off_rounded,
-                    color: SehatKuColors.accentAmber,
+                    color: SehatKuColors.statusAmberText(context),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Info API belum dimuat (mode offline). Data jadwal & rekam medis lokal tetap aktif.',
+                      'Info API belum dimuat (mode offline). Data jadwal dan rekam medis lokal tetap aktif.',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -625,67 +877,109 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           )
+        else if (isWide)
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: provider.healthArticles.take(3).length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              crossAxisSpacing: 14,
+              mainAxisSpacing: 14,
+              mainAxisExtent: 152,
+            ),
+            itemBuilder: (context, index) => _buildArticleCard(
+              context,
+              provider.healthArticles[index],
+            ),
+          )
         else
           Column(
             children: provider.healthArticles.take(3).map((article) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE0F2FE),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                article.tags.first,
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0369A1),
-                                ),
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              '👁 ${article.views} pembaca',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          article.title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          article.summary,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                child: _buildArticleCard(context, article),
               );
             }).toList(),
           ),
       ],
+    );
+  }
+
+  Widget _buildArticleCard(BuildContext context, HealthArticle article) {
+    final isDark = SehatKuColors.isDark(context);
+    final subtle = SehatKuColors.textSecondary(context);
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _showArticleDetailSheet(context, article),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF0C4A6E)
+                          : SehatKuColors.secondarySoft,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      article.tags.first,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: isDark
+                            ? const Color(0xFF7DD3FC)
+                            : SehatKuColors.secondary,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Icon(Icons.visibility_outlined, size: 14, color: subtle),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${article.views}',
+                    style: SehatKuTextStyles.tabular(
+                      TextStyle(
+                        fontSize: 11.5,
+                        color: subtle,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                article.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                article.summary,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
