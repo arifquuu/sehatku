@@ -216,9 +216,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       );
     }
 
+    Widget activePillIcon(IconData icon) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: BoxDecoration(
+        color: SehatKuColors.softAccentBg(context),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Icon(icon, size: 22),
+    );
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(_pageTitles[_currentIndex]),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_currentIndex == 0) ...[
+              const SehatKuBrandMark(size: 28),
+              const SizedBox(width: 10),
+            ],
+            Flexible(
+              child: Text(
+                _pageTitles[_currentIndex],
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: provider.isDarkMode ? 'Mode Terang' : 'Mode Gelap',
@@ -241,25 +264,25 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (idx) => setState(() => _currentIndex = idx),
-          items: const [
+          items: [
             BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home_rounded),
+              icon: const Icon(Icons.home_outlined),
+              activeIcon: activePillIcon(Icons.home_rounded),
               label: 'Beranda',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.calendar_month_outlined),
-              activeIcon: Icon(Icons.calendar_month_rounded),
+              icon: const Icon(Icons.calendar_month_outlined),
+              activeIcon: activePillIcon(Icons.calendar_month_rounded),
               label: 'Jadwal',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.assignment_outlined),
-              activeIcon: Icon(Icons.assignment_rounded),
+              icon: const Icon(Icons.assignment_outlined),
+              activeIcon: activePillIcon(Icons.assignment_rounded),
               label: 'Rekam Medis',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person_rounded),
+              icon: const Icon(Icons.person_outline),
+              activeIcon: activePillIcon(Icons.person_rounded),
               label: 'Profil',
             ),
           ],

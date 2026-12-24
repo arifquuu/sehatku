@@ -95,6 +95,16 @@ class DoctorAvatar extends StatelessWidget {
     };
   }
 
+  static final RegExp _localDoctorPattern = RegExp(r'^dok-(0[1-9]|1[01])$');
+
+  /// Returns bundled local portrait path for clinic doctors with generated portraits.
+  static String? localAssetForDoctor(String doctorId) {
+    if (_localDoctorPattern.hasMatch(doctorId)) {
+      return 'assets/images/doctors/$doctorId.png';
+    }
+    return null;
+  }
+
   bool get _hasRealPhoto =>
       doctor.imageUrl.isNotEmpty &&
       !doctor.imageUrl.contains('dummyjson.com/icon/');
@@ -107,6 +117,7 @@ class DoctorAvatar extends StatelessWidget {
     final fg = isDark ? pal.fgDark : pal.fgLight;
     final radius = size * 0.24;
     final initials = extractInitials(doctor.name);
+    final localAsset = localAssetForDoctor(doctor.id);
 
     final fallback = Container(
       width: size,
@@ -132,18 +143,45 @@ class DoctorAvatar extends StatelessWidget {
       ),
     );
 
-    final baseAvatar = _hasRealPhoto
-        ? ClipRRect(
-            borderRadius: BorderRadius.circular(radius),
-            child: Image.network(
-              doctor.imageUrl,
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => fallback,
-            ),
-          )
-        : fallback;
+    final Widget baseAvatar;
+    if (localAsset != null) {
+      baseAvatar = Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(
+            color: SehatKuColors.borderColor(context),
+            width: 1,
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius - 1),
+          child: Image.asset(
+            localAsset,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            errorBuilder: (_, _, _) => fallback,
+          ),
+        ),
+      );
+    } else if (_hasRealPhoto) {
+      baseAvatar = ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Image.network(
+          doctor.imageUrl,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => fallback,
+        ),
+      );
+    } else {
+      baseAvatar = fallback;
+    }
 
     if (!showSpecialtyBadge || size < 48) {
       return baseAvatar;
