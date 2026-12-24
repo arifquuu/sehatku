@@ -258,7 +258,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
             onPressed: () => provider.toggleFavoriteDoctor(doc.id),
             icon: Icon(
               isFav ? Icons.favorite : Icons.favorite_border,
-              color: isFav ? const Color(0xFFFFCDD2) : Colors.white,
+              color: isFav
+                  ? (isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48))
+                  : SehatKuColors.textPrimary(context),
             ),
           ),
         ],
@@ -364,11 +366,18 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                   const ClinicPrepChecklistWidget(),
                   const SizedBox(height: 22),
 
-                  Text(
-                    '1. Pilih Jadwal Kunjungan',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                  Row(
+                    children: [
+                      _stepBadge(context, '1'),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Pilih Jadwal Kunjungan',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 10),
                   Card(
@@ -548,11 +557,18 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                   ),
                   const SizedBox(height: 22),
 
-                  Text(
-                    '2. Data Pendaftaran Pasien',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                  Row(
+                    children: [
+                      _stepBadge(context, '2'),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Data Pendaftaran Pasien',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 10),
                   Card(
@@ -705,6 +721,31 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _stepBadge(BuildContext context, String step) {
+    final isDark = SehatKuColors.isDark(context);
+    return Container(
+      width: 26,
+      height: 26,
+      decoration: BoxDecoration(
+        color: isDark
+            ? SehatKuColors.primaryDarkAccent
+            : SehatKuColors.primary,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        step,
+        style: SehatKuTextStyles.tabular(
+          TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: isDark ? SehatKuColors.darkBackground : Colors.white,
           ),
         ),
       ),

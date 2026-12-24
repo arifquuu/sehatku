@@ -274,7 +274,7 @@ class _LoginScreenState extends State<LoginScreen> {
         children: [
           Positioned.fill(
             child: Opacity(
-              opacity: 0.14,
+              opacity: 0.28,
               child: Image.asset(
                 'assets/images/clinic_hero.png',
                 fit: BoxFit.cover,
@@ -342,7 +342,17 @@ class _LoginScreenState extends State<LoginScreen> {
                           height: 1.55,
                         ),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 22),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: const [
+                          _BrandHighlightPill(label: '12 Dokter • 6 Poli'),
+                          _BrandHighlightPill(label: 'QR Check-in'),
+                          _BrandHighlightPill(label: 'Offline SQLite'),
+                        ],
+                      ),
+                      const SizedBox(height: 22),
                       _brandFeatureRow(
                         icon: Icons.calendar_month_outlined,
                         title: '12 Dokter Lintas 6 Poliklinik',
@@ -442,45 +452,67 @@ class _LoginScreenState extends State<LoginScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (showHeaderBrand) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    const SehatKuBrandMark(size: 44),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'SehatKu Klinik',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            'Pendaftaran dan Rekam Medis',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: subtleTextColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF06403C), Color(0xFF0B6E66)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              ?themeToggle,
-            ],
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Expanded(
+                  child: Row(
+                    children: [
+                      SehatKuBrandMark(
+                        size: 42,
+                        backgroundColor: Color(0xFF0D9488),
+                        showBorder: true,
+                      ),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'SehatKu Klinik',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            Text(
+                              'Pendaftaran dan Rekam Medis',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Color(0xFFCCFBF1),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (themeToggle != null)
+                  IconTheme(
+                    data: const IconThemeData(color: Colors.white),
+                    child: themeToggle,
+                  ),
+              ],
+            ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
         ],
         Card(
           child: Padding(
@@ -725,6 +757,36 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _BrandHighlightPill extends StatelessWidget {
+  final String label;
+
+  const _BrandHighlightPill({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.24),
+          width: 1,
+        ),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.1,
+        ),
+      ),
     );
   }
 }

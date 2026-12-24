@@ -283,9 +283,48 @@ class _HomeScreenState extends State<HomeScreen> {
                                         .titleMedium
                                         ?.copyWith(fontWeight: FontWeight.w800),
                                   ),
-                                  Text(
-                                    'Menampilkan ${featuredDoctors.length} dari ${provider.filteredDoctors.length} dokter (${provider.selectedPoli})',
-                                    style: Theme.of(context).textTheme.bodySmall,
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                        'Menampilkan ${featuredDoctors.length} dari ${provider.filteredDoctors.length} dokter (${provider.selectedPoli})',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall,
+                                      ),
+                                      if (provider.searchQuery.isNotEmpty ||
+                                          provider.selectedPoli != 'Semua')
+                                        ActionChip(
+                                          key: const Key(
+                                            'home_reset_filter_chip',
+                                          ),
+                                          label: const Text('Reset'),
+                                          visualDensity: VisualDensity.compact,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                          ),
+                                          labelStyle: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: SehatKuColors.accentText(
+                                              context,
+                                            ),
+                                          ),
+                                          side: BorderSide(
+                                            color: SehatKuColors.accentText(
+                                              context,
+                                            ).withValues(alpha: 0.3),
+                                          ),
+                                          onPressed: () {
+                                            _searchController.clear();
+                                            provider.setSearchQuery('');
+                                            provider.setSelectedPoli('Semua');
+                                          },
+                                        ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -479,12 +518,56 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  static const Map<String, String> _shortMonthMap = {
+    'Januari': 'Jan',
+    'Februari': 'Feb',
+    'Maret': 'Mar',
+    'April': 'Apr',
+    'Mei': 'Mei',
+    'Juni': 'Jun',
+    'Juli': 'Jul',
+    'Agustus': 'Agu',
+    'September': 'Sep',
+    'Oktober': 'Okt',
+    'November': 'Nov',
+    'Desember': 'Des',
+  };
+
+  String _formatShortDate(String visitDate) {
+    var result = visitDate;
+    _shortMonthMap.forEach((full, short) {
+      if (result.contains(full)) {
+        result = result.replaceFirst(full, short);
+      }
+    });
+    return result;
+  }
+
   Widget _buildActiveQueueCard(
     BuildContext context,
     BookingAppointment? activeBooking,
   ) {
+    final openQr = activeBooking == null
+        ? null
+        : () {
+            Navigator.pushNamed(
+              context,
+              AppRouter.qrTicket,
+              arguments: activeBooking,
+            );
+          };
+
+    final compactRoom = activeBooking == null
+        ? ''
+        : activeBooking.room.replaceFirst('Ruang ', '');
+    final shortDate = activeBooking == null
+        ? ''
+        : _formatShortDate(activeBooking.visitDate);
+    final compactTime = activeBooking == null
+        ? ''
+        : activeBooking.sessionTime.replaceAll(' - ', '-');
+
     return Container(
-      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -496,126 +579,170 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      child: activeBooking == null
-          ? Row(
-              children: [
-                const Icon(
-                  Icons.event_available,
-                  color: SehatKuColors.primary,
-                  size: 26,
-                ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    'Belum ada jadwal antrean aktif.',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: SehatKuColors.lightInkPrimary,
-                      fontWeight: FontWeight.w700,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: activeBooking == null
+            ? Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.event_available,
+                      color: SehatKuColors.primary,
+                      size: 26,
                     ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: widget.onNavigateToSchedule,
-                  child: const Text('Daftar'),
-                ),
-              ],
-            )
-          : Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
-                    color: SehatKuColors.primarySoft,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Column(
-                    children: [
-                      const Text(
-                        'ANTREAN',
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'Belum ada jadwal antrean aktif.',
                         style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          color: SehatKuColors.primaryDark,
-                          letterSpacing: 0.4,
-                        ),
-                      ),
-                      Text(
-                        activeBooking.queueNumber,
-                        style: SehatKuTextStyles.tabular(
-                          const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: SehatKuColors.primaryDark,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        activeBooking.doctorName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
                           color: SehatKuColors.lightInkPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${activeBooking.poli} • ${activeBooking.room}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: SehatKuColors.primaryDark,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Text(
-                        '${activeBooking.visitDate} (${activeBooking.sessionTime})',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SehatKuTextStyles.tabular(
-                          const TextStyle(
-                            fontSize: 11,
-                            color: SehatKuColors.lightInkSecondary,
-                          ),
+                    ),
+                    TextButton(
+                      onPressed: widget.onNavigateToSchedule,
+                      child: const Text('Daftar'),
+                    ),
+                  ],
+                ),
+              )
+            : InkWell(
+                onTap: openQr,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 9,
                         ),
+                        decoration: BoxDecoration(
+                          color: SehatKuColors.primarySoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Column(
+                          children: [
+                            const Text(
+                              'ANTREAN',
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                color: SehatKuColors.primaryDark,
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                            Text(
+                              activeBooking.queueNumber,
+                              style: SehatKuTextStyles.tabular(
+                                const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: SehatKuColors.primaryDark,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    activeBooking.doctorName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: SehatKuColors.lightInkPrimary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: SehatKuColors.successSoft,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 2.8,
+                                        backgroundColor: SehatKuColors.success,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Aktif',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          color: SehatKuColors.success,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${activeBooking.poli} ($compactRoom)',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: SehatKuColors.primaryDark,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              '$shortDate • $compactTime',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SehatKuTextStyles.tabular(
+                                const TextStyle(
+                                  fontSize: 11,
+                                  color: SehatKuColors.lightInkSecondary,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      IconButton.filledTonal(
+                        key: const Key('home_open_qr_button'),
+                        tooltip: 'Buka Tiket QR Antrean',
+                        style: IconButton.styleFrom(
+                          backgroundColor: SehatKuColors.primarySoft,
+                          foregroundColor: SehatKuColors.primaryDark,
+                          minimumSize: const Size(44, 44),
+                        ),
+                        onPressed: openQr,
+                        icon: const Icon(Icons.qr_code_2_rounded, size: 22),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 6),
-                IconButton.filledTonal(
-                  key: const Key('home_open_qr_button'),
-                  tooltip: 'Buka Tiket QR Antrean',
-                  style: IconButton.styleFrom(
-                    backgroundColor: SehatKuColors.primarySoft,
-                    foregroundColor: SehatKuColors.primaryDark,
-                    minimumSize: const Size(44, 44),
-                  ),
-                  onPressed: () {
-                    Navigator.pushNamed(
-                      context,
-                      AppRouter.qrTicket,
-                      arguments: activeBooking,
-                    );
-                  },
-                  icon: const Icon(Icons.qr_code_2_rounded, size: 22),
-                ),
-              ],
-            ),
+              ),
+      ),
     );
   }
 
@@ -625,11 +752,14 @@ class _HomeScreenState extends State<HomeScreen> {
     bool isWide,
   ) {
     final isDark = SehatKuColors.isDark(context);
+    final border = SehatKuColors.borderColor(context);
     final metrics = [
       (
         icon: Icons.medical_services_outlined,
         label: 'Dokter Aktif',
+        shortLabel: 'Dokter',
         value: '${provider.activeDoctors.length}',
+        shortValue: '${provider.activeDoctors.length}',
         color: isDark ? SehatKuColors.primaryDarkAccent : SehatKuColors.primary,
         bg: SehatKuColors.softAccentBg(context),
         onTap: widget.onNavigateToSchedule,
@@ -637,7 +767,9 @@ class _HomeScreenState extends State<HomeScreen> {
       (
         icon: Icons.local_hospital_outlined,
         label: 'Layanan Poli',
+        shortLabel: 'Poli',
         value: '${DummyClinicData.poliCategories.length - 1} Poli',
+        shortValue: '${DummyClinicData.poliCategories.length - 1}',
         color: isDark ? const Color(0xFF7DD3FC) : SehatKuColors.secondary,
         bg: isDark ? const Color(0xFF0E2F44) : SehatKuColors.secondarySoft,
         onTap: widget.onNavigateToSchedule,
@@ -645,7 +777,9 @@ class _HomeScreenState extends State<HomeScreen> {
       (
         icon: Icons.assignment_outlined,
         label: 'Rekam Medis',
+        shortLabel: 'Rekam',
         value: '${provider.medicalRecords.length} Data',
+        shortValue: '${provider.medicalRecords.length}',
         color: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9),
         bg: isDark ? const Color(0xFF281F44) : const Color(0xFFEDE9FE),
         onTap: widget.onNavigateToRecords,
@@ -653,22 +787,89 @@ class _HomeScreenState extends State<HomeScreen> {
       (
         icon: Icons.favorite_border_rounded,
         label: 'Favorit Saya',
+        shortLabel: 'Favorit',
         value: '${provider.favoriteDoctorIds.length} Dokter',
+        shortValue: '${provider.favoriteDoctorIds.length}',
         color: isDark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C),
         bg: isDark ? const Color(0xFF3E1824) : const Color(0xFFFFE4E6),
         onTap: widget.onNavigateToSchedule,
       ),
     ];
 
+    if (!isWide) {
+      return Card(
+        clipBehavior: Clip.antiAlias,
+        child: IntrinsicHeight(
+          child: Row(
+            children: [
+              for (int i = 0; i < metrics.length; i++) ...[
+                Expanded(
+                  child: InkWell(
+                    onTap: metrics[i].onTap,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 12,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: metrics[i].bg,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(
+                              metrics[i].icon,
+                              color: metrics[i].color,
+                              size: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            metrics[i].shortValue,
+                            maxLines: 1,
+                            style: SehatKuTextStyles.tabular(
+                              const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            metrics[i].shortLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: SehatKuColors.textSecondary(context),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (i < metrics.length - 1)
+                  VerticalDivider(width: 1, thickness: 1, color: border),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: metrics.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: isWide ? 4 : 2,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        mainAxisExtent: 70,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 4,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+        mainAxisExtent: 72,
       ),
       itemBuilder: (context, i) {
         final item = metrics[i];
@@ -677,18 +878,18 @@ class _HomeScreenState extends State<HomeScreen> {
             borderRadius: BorderRadius.circular(16),
             onTap: item.onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
                       color: item.bg,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(item.icon, color: item.color, size: 20),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -701,7 +902,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           style: SehatKuTextStyles.tabular(
                             const TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 14.5,
+                              fontSize: 15,
                             ),
                           ),
                         ),
@@ -726,62 +927,88 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildLatestVitalsStrip(BuildContext context, dynamic record) {
     final accent = SehatKuColors.accentText(context);
     final subtle = SehatKuColors.textSecondary(context);
+    final primaryText = SehatKuColors.textPrimary(context);
 
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: widget.onNavigateToRecords,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Wrap(
-            spacing: 18,
-            runSpacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.monitor_heart_outlined, size: 18, color: accent),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      'Tanda Vital Terakhir (${record.visitDate})',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+    return Container(
+      decoration: BoxDecoration(
+        color: SehatKuColors.softAccentBg(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: accent.withValues(alpha: 0.22),
+          width: 1,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onNavigateToRecords,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 16,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.monitor_heart_outlined,
+                            size: 18,
+                            color: accent,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Tanda Vital Terakhir (${_formatShortDate(record.visitDate)})',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: primaryText,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
+                      Wrap(
+                        spacing: 14,
+                        runSpacing: 6,
+                        children: [
+                          _vitalChip(
+                            context,
+                            Icons.favorite_outline,
+                            'TD ${record.bloodPressure}',
+                            subtle,
+                          ),
+                          _vitalChip(
+                            context,
+                            Icons.monitor_weight_outlined,
+                            'BB ${record.bodyWeightKg} kg',
+                            subtle,
+                          ),
+                          _vitalChip(
+                            context,
+                            Icons.event_repeat_outlined,
+                            'Kontrol: ${record.nextControlDate}',
+                            accent,
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              Wrap(
-                spacing: 14,
-                runSpacing: 6,
-                children: [
-                  _vitalChip(
-                    context,
-                    Icons.favorite_outline,
-                    'TD ${record.bloodPressure}',
-                    subtle,
-                  ),
-                  _vitalChip(
-                    context,
-                    Icons.scale_outlined,
-                    'BB ${record.bodyWeightKg} kg',
-                    subtle,
-                  ),
-                  _vitalChip(
-                    context,
-                    Icons.event_repeat_outlined,
-                    'Kontrol ${record.nextControlDate}',
-                    accent,
-                  ),
-                ],
-              ),
-            ],
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right_rounded, size: 20, color: accent),
+              ],
+            ),
           ),
         ),
       ),
@@ -799,13 +1026,17 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Icon(icon, size: 14, color: textColor),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: SehatKuTextStyles.tabular(
-            TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: textColor,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: SehatKuTextStyles.tabular(
+              TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: textColor,
+              ),
             ),
           ),
         ),

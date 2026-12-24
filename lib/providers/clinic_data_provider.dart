@@ -304,13 +304,32 @@ class ClinicDataProvider extends ChangeNotifier {
 
   Future<void> applyAuthenticatedUser(AppUser user) async {
     final mapped = user.toClinicProfileMap();
-    final changed = mapped.entries.any(
+    final profileChanged = mapped.entries.any(
       (entry) => _patientProfile[entry.key] != entry.value,
     );
-    if (!changed) return;
-    _patientProfile = mapped;
-    await _localStorageService.init();
-    await _localStorageService.savePatientProfile(_patientProfile);
+    var bookingsChanged = false;
+    final updatedBookings = _bookings.map((b) {
+      if (b.queueNumber == 'A-012' &&
+          b.patientName == 'M. Fadjri Akbar' &&
+          user.fullName.isNotEmpty) {
+        bookingsChanged = true;
+        return b.copyWith(
+          patientName: user.fullName,
+          patientNik: user.nik.isNotEmpty ? user.nik : b.patientNik,
+        );
+      }
+      return b;
+    }).toList();
+
+    if (!profileChanged && !bookingsChanged) return;
+    if (profileChanged) {
+      _patientProfile = mapped;
+      await _localStorageService.init();
+      await _localStorageService.savePatientProfile(_patientProfile);
+    }
+    if (bookingsChanged) {
+      _bookings = updatedBookings;
+    }
     notifyListeners();
   }
 

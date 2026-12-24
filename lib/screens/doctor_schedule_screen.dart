@@ -392,24 +392,59 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
+                          runSpacing: 6,
                           children: [
                             if (_sortMode != DoctorSortMode.defaultOrder)
-                              Text(
-                                'Diurutkan: ${_sortLabel(_sortMode)}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                              InputChip(
+                                key: const Key('active_sort_chip'),
+                                avatar: Icon(
+                                  Icons.swap_vert_rounded,
+                                  size: 16,
                                   color: accent,
+                                ),
+                                label: Text(
+                                  'Urutan: ${_sortLabel(_sortMode)}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: accent,
+                                  ),
+                                ),
+                                backgroundColor: SehatKuColors.softAccentBg(
+                                  context,
+                                ),
+                                side: BorderSide(
+                                  color: accent.withValues(alpha: 0.28),
+                                ),
+                                deleteIconColor: accent,
+                                onDeleted: () => setState(
+                                  () => _sortMode = DoctorSortMode.defaultOrder,
                                 ),
                               ),
                             if (_favoritesOnly)
-                              Text(
-                                'Filter: Dokter favorit saja',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: accent,
+                              InputChip(
+                                avatar: const Icon(
+                                  Icons.favorite,
+                                  size: 15,
+                                  color: Color(0xFFE11D48),
                                 ),
+                                label: Text(
+                                  'Favorit saja',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: accent,
+                                  ),
+                                ),
+                                backgroundColor: SehatKuColors.softAccentBg(
+                                  context,
+                                ),
+                                side: BorderSide(
+                                  color: accent.withValues(alpha: 0.28),
+                                ),
+                                deleteIconColor: accent,
+                                onDeleted: () =>
+                                    setState(() => _favoritesOnly = false),
                               ),
                           ],
                         ),

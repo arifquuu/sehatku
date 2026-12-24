@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:sehatku/data/dummy_clinic_data.dart';
 import 'package:sehatku/main.dart';
+import 'package:sehatku/models/user_model.dart';
 import 'package:sehatku/providers/clinic_data_provider.dart';
 import 'package:sehatku/screens/booking_detail_screen.dart';
 import 'package:sehatku/screens/doctor_schedule_screen.dart';
@@ -161,6 +162,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tarif Terendah').last);
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('active_sort_chip')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('schedule_favorites_only_chip')));
     await tester.pumpAndSettle();
@@ -263,5 +265,42 @@ void main() {
         );
       }
     }
+  });
+
+  test('DoctorAvatar.localAssetForDoctor memetakan potret lokal dan fallback monogram', () {
+    expect(
+      DoctorAvatar.localAssetForDoctor('dok-01'),
+      'assets/images/doctors/dok-01.png',
+    );
+    expect(
+      DoctorAvatar.localAssetForDoctor('dok-11'),
+      'assets/images/doctors/dok-11.png',
+    );
+    expect(DoctorAvatar.localAssetForDoctor('dok-12'), isNull);
+    expect(DoctorAvatar.localAssetForDoctor('api-42'), isNull);
+  });
+
+  testWidgets('applyAuthenticatedUser menyinkronkan nama & NIK tiket antrean seed A-012', (tester) async {
+    final provider = await createSeededProvider(tester);
+    final demoUser = AppUser(
+      id: 99,
+      rmNumber: 'RM-2026-0101',
+      nik: '6171031504040001',
+      fullName: 'M. Arifqu Wa Liin',
+      email: 'arif@sehatku.id',
+      phone: '081255014401',
+      bloodType: 'O+',
+      allergies: 'Tidak ada alergi obat',
+      bpjsNumber: '0001849201101',
+      role: 'pasien',
+    );
+
+    await tester.runAsync(() async {
+      await provider.applyAuthenticatedUser(demoUser);
+    });
+
+    final seed = provider.bookings.firstWhere((b) => b.queueNumber == 'A-012');
+    expect(seed.patientName, 'M. Arifqu Wa Liin');
+    expect(seed.patientNik, '6171031504040001');
   });
 }

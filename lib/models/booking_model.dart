@@ -33,6 +33,8 @@ class BookingAppointment {
 
   BookingAppointment copyWith({
     int? id,
+    String? patientName,
+    String? patientNik,
     String? status,
   }) {
     return BookingAppointment(
@@ -42,8 +44,8 @@ class BookingAppointment {
       doctorName: doctorName,
       poli: poli,
       room: room,
-      patientName: patientName,
-      patientNik: patientNik,
+      patientName: patientName ?? this.patientName,
+      patientNik: patientNik ?? this.patientNik,
       visitDate: visitDate,
       sessionTime: sessionTime,
       paymentType: paymentType,
