@@ -374,6 +374,8 @@ void main() {
           matching: find.byType(Scrollable),
         ),
       );
+      await tester.ensureVisible(find.byKey(const Key('profile_logout_button')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('profile_logout_button')));
       await tester.pumpAndSettle();
       expect(find.text('Masuk Akun Pasien'), findsOneWidget);
