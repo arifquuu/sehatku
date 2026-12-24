@@ -4,7 +4,7 @@
 
 Proyek ini dikembangkan oleh **Kelompok 4** pada mata kuliah **Pengembangan Aplikasi Perangkat Bergerak (A)**, Program Studi Sistem Informasi, FMIPA Universitas Tanjungpura (Semester Ganjil 2026/2027, Dosen Pengampu: Syahru Rahmayuda, S.Kom., M.Kom.).
 
-> **Unduh Rilis Final Siap Pasang (`v1.1.0`):** [Android APK Release & Flutter Web Bundle](https://github.com/arifquuu/sehatku/releases/tag/v1.1.0)
+> **Unduh Rilis Terbaru Siap Pasang (`v2.0.0`):** [Android APK Release & Flutter Web Bundle](https://github.com/arifquuu/sehatku/releases/tag/v2.0.0)
 
 ---
 
@@ -17,6 +17,17 @@ SehatKu dirancang untuk mengatasi tiga persoalan tersebut dalam satu alur kerja:
 1. Pasien dapat melihat jadwal 12 dokter lintas 6 poliklinik (Poli Umum, Poli Gigi & Mulut, Poli Anak, Poli KIA & Kandungan, Poli Penyakit Dalam, serta Poli Mata & THT), lengkap dengan ruangan, sisa kuota harian, estimasi tarif/BPJS, dan status praktik.
 2. Pendaftaran antrean selesai dalam beberapa langkah dan langsung menerbitkan nomor antrean per kode poli (`A` sampai `F`), tiket QR siap pindai untuk meja registrasi, serta pengingat notifikasi lokal di perangkat.
 3. Riwayat pemeriksaan (diagnosis, keluhan, tekanan darah, berat badan, resep obat, jadwal kontrol ulang, hingga lampiran foto resep/hasil lab) disimpan secara lokal di perangkat sehingga tetap bisa dibuka meskipun koneksi internet sedang mati.
+
+---
+
+## Pembaruan Utama di `v2.0.0`
+
+- **Sistem Desain Klinis & Tipografi Manrope Lokal:** Font `Manrope` (400 sampai 800) dibundel di `assets/fonts/`, dilengkapi angka tabular untuk nomor antrean/tarif/NIK, warna semantik Light & Dark berkontras WCAG AA (>= 4.5:1), ikon merek vektor (`SehatKuBrandMark`), dan monogram dokter per poli (`DoctorAvatar`).
+- **Navigasi Adaptif Desktop & Transisi Halus:** Layar >= `1100px` otomatis beralih ke `NavigationRail` (extended pada >= `1240px`), sementara mobile dan tablet (< `1100px`) tetap memakai `BottomNavigationBar` dan `Drawer`. Transisi halaman memakai fade+slide 200ms yang menghormati `disableAnimations`.
+- **Auth UX Lebih Informatif:** Layout split 2-kolom pada layar desktop (`>= 860px`), penghitung digit NIK langsung (`0/16`), indikator kekuatan kata sandi, dan dialog uji koneksi server MySQL.
+- **Beranda, Jadwal & Booking 7 Hari:** Strip **Tanda Vital Terakhir** di beranda, reader bottom sheet untuk artikel kesehatan, pengurutan dokter (`Rating Tertinggi`, `Tarif Terendah`, `Paling Berpengalaman`), filter `Favorit Saja`, filter status antrean, quick date strip 7 hari di halaman booking, serta estimasi biaya konsultasi otomatis.
+- **Detail Rekam Medis, Boarding-Pass QR & Kartu Pasien Digital:** Kartu rekam medis dapat diketuk untuk membuka Detail Bottom Sheet lengkap (vital pills, gejala, resep, catatan dokter, tombol pengingat kontrol) dan input tanggal dilengkapi date picker. Tiket QR antrean memakai desain boarding-pass (`ClinicTicketCard`) dengan side notch dan garis perforasi. Halaman profil menampilkan **Kartu Pasien Digital SehatKu**, bar progres animasi pada rekap poli, serta ringkasan **Status Penyimpanan & Sistem** yang bisa dilipat.
+- **Grafik Perbandingan Async:** Lab Asinkron menampilkan bar durasi perbandingan antara eksekusi Sinkron, Async Sekuensial, dan `Future.wait` Paralel.
 
 ---
 
@@ -41,9 +52,9 @@ SehatKu dirancang untuk mengatasi tiga persoalan tersebut dalam satu alur kerja:
 | REST API Publik | Parsing JSON dokter mitra & artikel kesehatan | `http`, `DummyJSON` (`/users`, `/posts`) | `lib/services/api_service.dart`, `lib/models/doctor_model.dart` |
 | Penyimpanan Lokal | CRUD rekam medis & booking, favorit, profil, preferensi | `sqflite`, `sqflite_common_ffi`, `hive_flutter`, `shared_preferences` | `lib/services/database_helper.dart`, `lib/services/local_storage_service.dart` |
 | Fitur Perangkat | Notifikasi jadwal kontrol, lampiran foto resep/lab + izin | `flutter_local_notifications`, `timezone`, `image_picker`, `permission_handler` | `lib/services/notification_service.dart`, `lib/services/media_service.dart` |
-| Fitur Inovatif | Tiket QR antrean siap pindai (zona tenang putih di mode gelap) & Dark Mode | `qr_flutter`, Material 3 Light/Dark Theme | `lib/screens/qr_queue_ticket_screen.dart`, `lib/theme/sehatku_theme.dart` |
-| Pemrograman Asinkron | Lab Event Loop (sync vs async) & simulasi timeout/offline | Dart `Future`, `async/await`, `Future.wait`, `Completer`, `Timer` | `lib/services/async_demo_service.dart`, `tool/sync_vs_async_demo.dart` |
-| Pengujian Otomatis | 13 skenario unit test, widget test & TDD (mobile & tablet) | `flutter_test`, `http/testing` (`MockClient`) | `test/widget_test.dart`, `test/arif_features_test.dart`, `test/evan_validation_tdd_test.dart` |
+| Fitur Inovatif | Tiket QR antrean boarding-pass (zona tenang putih di mode gelap), `NavigationRail` adaptif, Kartu Pasien Digital & Dark Mode | `qr_flutter`, Material 3 Light/Dark Theme, `Manrope` | `lib/screens/qr_queue_ticket_screen.dart`, `lib/widgets/ticket_clipper.dart`, `lib/theme/sehatku_theme.dart` |
+| Pemrograman Asinkron | Lab Event Loop (sync vs async) + grafik perbandingan durasi & simulasi timeout/offline | Dart `Future`, `async/await`, `Future.wait`, `Completer`, `Timer` | `lib/services/async_demo_service.dart`, `tool/sync_vs_async_demo.dart` |
+| Pengujian Otomatis | 19 skenario unit test, widget test, responsif Light/Dark & TDD | `flutter_test`, `http/testing` (`MockClient`) | `test/widget_test.dart`, `test/arif_features_test.dart`, `test/evan_validation_tdd_test.dart`, `test/upgrade_v2_test.dart` |
 | Fitur Dasar & Widget Lokal | 3 program Dart dasar & checklist persiapan kunjungan (`setState`) | Dart 3, `StatefulWidget` (`setState`) | `dart_basics/`, `lib/widgets/clinic_prep_checklist_widget.dart`, `lib/utils/patient_validator.dart` |
 
 ---
@@ -166,7 +177,9 @@ Akun awal yang tersedia setelah mengimpor `database/mysql_sehatku_schema.sql`:
 
 ```text
 sehatku/
-├── assets/images/               # Aset gambar lokal banner klinik & avatar dokter
+├── assets/
+│   ├── fonts/                   # Font statis lokal Manrope (Regular s.d. ExtraBold)
+│   └── images/                  # Aset gambar lokal banner klinik & avatar dokter
 ├── backend/                     # REST API autentikasi PHP PDO + MySQL (register, login, me, logout)
 ├── database/                    # Skema SQL MySQL (sehatku_db) & SQLite lokal
 ├── docs/                        # Wireframe SVG, ERD SVG, arsitektur & dokumentasi tiap jalur
@@ -179,11 +192,11 @@ sehatku/
 │   ├── services/                # ApiService, AuthService, AsyncDemoService, DatabaseHelper, LocalStorageService, NotificationService, MediaService
 │   ├── theme/                   # SehatKuTheme (Light/Dark Material 3) & breakpoint responsif
 │   ├── utils/                   # PatientValidator (validasi NIK, nama, estimasi biaya & antrean TDD)
-│   ├── widgets/                 # DoctorCard, ClinicPrepChecklistWidget (setState), & MedicalDocumentPreview (IO/Web safe)
+│   ├── widgets/                 # DoctorCard, DoctorAvatar, SehatKuBrandMark, ClinicTicketCard, ClinicPrepChecklistWidget & MedicalDocumentPreview
 │   └── main.dart                # Entry point MaterialApp, MultiProvider & AppRouter
 ├── dart_basics/                 # 3 program Dart dasar bertema SehatKu (Tugas 2 - Evan)
 ├── tool/                        # Skrip CLI perbandingan sinkron vs asinkron Dart Event Loop
-└── test/                        # Pengujian unit & widget (widget_test.dart, arif_features_test.dart, evan_validation_tdd_test.dart)
+└── test/                        # Pengujian unit & widget (widget_test, arif_features_test, evan_validation_tdd_test, upgrade_v2_test)
 ```
 
 ---
@@ -201,7 +214,7 @@ sehatku/
 | [`docs/analisis_flutter_sehatku.md`](docs/analisis_flutter_sehatku.md) | Analisis pemilihan Flutter & perbandingan `setState` vs `Provider` (Evan) |
 | [`docs/analisis_bisnis_sehatku.md`](docs/analisis_bisnis_sehatku.md) | Analisis bisnis rekap poli (`visitCountByPoli`) & nilai fitur inovatif (Evan) |
 | [`docs/tdd_dan_testing_evan.md`](docs/tdd_dan_testing_evan.md) | Dokumentasi QA, siklus TDD, bug log integrasi & rekomendasi (Evan) |
-| [`docs/laporan_akhir_sehatku.md`](docs/laporan_akhir_sehatku.md) | Laporan akhir proyek UAS PBL Kelompok 4 — SehatKu (Evan) |
+| [`docs/laporan_akhir_sehatku.md`](docs/laporan_akhir_sehatku.md) | Laporan akhir proyek UAS PBL Kelompok 4 - SehatKu (Evan) |
 | [`docs/slide_presentasi_sehatku.md`](docs/slide_presentasi_sehatku.md) | Kerangka materi slide presentasi kelompok (Evan) |
 | [`docs/panduan_video_demo_sehatku.md`](docs/panduan_video_demo_sehatku.md) | Naskah & alur rekam video demo aplikasi 3–5 menit (Evan) |
 | [`database/mysql_sehatku_schema.sql`](database/mysql_sehatku_schema.sql) | Skema SQL MySQL (`sehatku_db`) siap impor ke phpMyAdmin |
